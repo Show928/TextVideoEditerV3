@@ -5,7 +5,7 @@
 - サイト: https://show928.github.io/TextVideoEditerV3/
 - 完全試験: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
 
-GitHub Pagesは `main` ブランチのルートから公開します。現在のPagesビルド方式はブランチ公開（Jekyll）です。Actions専用デプロイ方式へ切り替えないでください。
+`.github/workflows/pages.yml` が `main` への push と workflow_dispatch でサイト全体をデプロイします。GitHub Actionsの **Deploy browser acceptance test to GitHub Pages** で実行結果を確認できます。
 
 ## V3.0.090 完全試験
 
@@ -35,7 +35,7 @@ GitHub Pagesは `main` ブランチのルートから公開します。現在の
 - 複数DBロールバックはV3.0.089の単一DB復元関数と退避スナップショットを使った受け入れテスト用手順です。アプリ全体の起動復旧コーディネーターや実ユーザーデータの復元を保証しません。
 - Web Locks試験はWorkerによる別実行コンテキスト競合です。実際の2ブラウザータブを使った検証とは異なります。
 - 再読み込み試験はページ再読み込みのシミュレーションです。OSの強制終了・電源断を再現しません。
-- Chromiumでのローカル実行はこの実行環境の管理者ポリシーによりブロックされました。GitHub Pages上でのネイティブIndexedDB/Web Locks試験は、ページ公開後に対応ブラウザーで実行してください。
+- この実行環境のChromiumは管理者ポリシーによりローカルファイル・localhostへのナビゲーションがブロックされました。GitHub Pages上の実IndexedDB/Web Locks試験は、対応ブラウザーでページを開いて実行してください。
 
 ## 基礎スモークテスト
 

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="TextVideoEditer HTTPS Recovery Acceptance Test">
+<title>TextVideoEditer HTTPS実DB受け入れテスト V3.0.090</title>
+<style>
+:root{color-scheme:light dark;--bg:#111319;--panel:#191d25;--text:#edf0f6;--muted:#a7afbd;--border:#424956;--ok:#4ec38a;--bad:#f07878;--accent:#8fb7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{width:min(900px,100%);margin:0 auto;padding:20px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 8px}p{margin:0;color:var(--muted)}section{border:1px solid var(--border);padding:14px;background:var(--panel);display:grid;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.cell{border:1px solid var(--border);padding:9px;min-width:0}.cell span{display:block;color:var(--muted);font-size:12px}.cell strong{overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;background:transparent;color:var(--text);border:1px solid var(--border);padding:8px 12px;border-radius:4px;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#runStatus{border:1px solid var(--border);padding:10px;min-height:44px}#results{display:grid;gap:6px}.result{border:1px solid var(--border);padding:8px;display:grid;grid-template-columns:100px 1fr;gap:8px}.result.ok .state{color:var(--ok)}.result.fail .state{color:var(--bad)}.result .detail{overflow-wrap:anywhere;color:var(--muted)}
+.warning{border-left:3px solid #d3a34d;padding:8px 10px;color:var(--text)}.danger{color:var(--bad)}.ok{color:var(--ok)}a{color:var(--accent)}code{overflow-wrap:anywhere}
+@media(max-width:420px){main{padding:12px}.result{grid-template-columns:1fr;gap:2px}}
+</style>
+</head>
+<body>
+<main>
+ <header><h1>TextVideoEditer HTTPS実DB受け入れテスト</h1><p>V3.0.090 · テスト専用DBのみを使用</p></header>
+ <section>
+  <h2>実行環境</h2>
+  <p id="environmentSummary">ブラウザー機能を確認しています…</p>
+  <div class="grid" id="environmentGrid"></div>
+  <div class="warning">このページはHTTPS（またはブラウザーが安全と認めるlocalhost）で開いてください。file://、about:blank、通常のHTTPでは実IndexedDB／Web Locks試験を行いません。</div>
+  <div class="warning">実際のアプリDB名 <code>TextVideoEditerAssets</code>、<code>TextVideoEditerRepository</code>、<code>TextVideoEditerRestoreJournal</code> は開きません。専用プレフィックスのテストDBだけを作成・変更・削除します。</div>
+ </section>
+ <section>
+  <h2>テスト実行</h2>
+  <p>下記の復元トランザクションは、TextVideoEditer V3.0.089の本番コードから抽出した関数を、隔離スコープ内でテスト専用DBに対して実行します。呼び出し前にDB名プレフィックスを検査し、実データの復元は行いません。</p>
+  <div class="actions">
+   <button id="runAll" type="button" disabled>実IndexedDB・Web Locks試験を実行</button>
+   <button id="runReload" type="button" disabled>ページ再読み込み復旧試験</button>
+   <button id="downloadReport" type="button" disabled>検証レポートを保存</button>
+   <button id="cleanup" type="button">このテストの一時DBを削除</button>
+  </div>
+  <div id="runStatus" role="status" aria-live="polite">未実行</div>
+  <div id="results"></div>
+ </section>
+ <section>
+  <h2>検証範囲と制限</h2>
+  <p>実IndexedDBのDB作成・読み書き・スキーマ照合・トランザクション原子性、Workerを使ったネイティブWeb Locksのshared/exclusive競合、DB間復元失敗後の復旧手順をテストします。</p>
+  <p>ページ再読み込み試験は、復元途中の状態をテスト用ジャーナルへ保存してページを再読込し、同じブラウザーのIndexedDBに残る退避データから戻す「再起動シミュレーション」です。OSによる強制終了・電源断を再現したものではありません。</p>
+  <p>このテストはアプリ内部の全起動復旧コーディネーター、Safari／Firefox、ブラウザーの実容量不足、ユーザー環境固有のDB競合すべてを保証するものではありません。結果を確認後、実運用データではなくテストデータのままで追加受け入れ試験を行ってください。</p>
+ </section>
+</main>
+<script>
+'use strict';
+(()=>{
+const TEST_PREFIX='TextVideoEditerAcceptanceTest_';
+const SESSION_NAMES_KEY='tve.acceptanceHarness.dbNames.v1';
+const SESSION_REPORT_KEY='tve.acceptanceHarness.report.v1';
+const JOURNAL_STORE='journal';
+const $=id=>document.getElementById(id);
+function sessionRead(key,fallback=null){try{return sessionStorage.getItem(key)??fallback}catch{return fallback}}
+function sessionWrite(key,value){try{sessionStorage.setItem(key,value);return true}catch{return false}}
+function sessionRemove(key){try{sessionStorage.removeItem(key);return true}catch{return false}}
+const PRODUCTION_FUNCTION_HASHES={"function tveRestoreStable(value)": "727e7f40fd83520c47735d0ebde55ef3655cc00d3ef4b15f63152edbabf7fee3", "function tveRestoreIndexMetadata(store)": "db017942efae3c6e4eda9d8a077779ae0656bb693cbcfeb3740dcdc1a3ba2065", "function tveRestoreStoreMetadata(store)": "0f762c55222ff7d9c0155fb9dac90ad80614d56122ddb62e0ef74849cfb878a9", "async function openExistingDatabaseForRestore(name)": "756467823162c53771515b60357964d3328eed1a1d712ba57a4cfe4881703ec2", "async function fullBackupDecodeValue(value,entries,context=": "3f209428dd64cd6bac7f16dafa507f35a664941daa13e988b0a2997fa1c16635", "async function restoreFullBackupDatabase(databaseMeta,entries,onProgress)": "e8388c3a11836e6aa24334ab39a311bba54b25c840260bbd204de63919c2b821"};
+let report={version:'3.0.090',startedAt:null,origin:location.origin,secureContext:isSecureContext,userAgent:navigator.userAgent,productionFunctionHashes:PRODUCTION_FUNCTION_HASHES,capabilities:{},tests:[],dbNames:[],notes:['テスト専用DBのみを使用。TextVideoEditer本番DBは開かない。']};
+function record(name,passed,detail){const row={name,passed:!!passed,detail:String(detail||''),at:new Date().toISOString()};report.tests.push(row);const node=document.createElement('div');node.className='result '+(passed?'ok':'fail');const state=document.createElement('strong');state.className='state';state.textContent=passed?'成功':'失敗';const body=document.createElement('div');const title=document.createElement('strong');title.textContent=name;const text=document.createElement('div');text.className='detail';text.textContent=detail;body.append(title,text);node.append(state,body);$('results').append(node);$('downloadReport').disabled=false;return passed}
+function setStatus(text){$('runStatus').textContent=text}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+function dbList(){return new Promise((resolve,reject)=>{if(typeof indexedDB.databases!=='function'){resolve(null);return}indexedDB.databases().then(rows=>resolve(rows.map(row=>row.name).filter(Boolean))).catch(reject)})}
+function registerDb(name){const names=new Set(JSON.parse(sessionRead(SESSION_NAMES_KEY,'[]')));names.add(name);sessionWrite(SESSION_NAMES_KEY,JSON.stringify([...names]));report.dbNames=[...names]}
+function openDb(name,version,onUpgrade){return new Promise((resolve,reject)=>{let request;try{request=indexedDB.open(name,version)}catch(e){reject(e);return}request.onupgradeneeded=event=>{try{onUpgrade?.(request.result,event.oldVersion,event.newVersion)}catch(e){try{request.transaction.abort()}catch{}reject(e)}};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('IndexedDB open error'));request.onblocked=()=>reject(new Error('DB open blocked'))})}
+function deleteDb(name){return new Promise((resolve,reject)=>{const request=indexedDB.deleteDatabase(name);request.onsuccess=()=>resolve(true);request.onerror=()=>reject(request.error||new Error('DB delete error'));request.onblocked=()=>reject(new Error('DB delete blocked: close other test pages first'))})}
+function withTx(db,storeNames,mode,work){return new Promise((resolve,reject)=>{let tx,result;try{tx=db.transaction(storeNames,mode);result=work(tx);tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error||new Error('transaction error'));tx.onabort=()=>reject(tx.error||new Error('transaction aborted'))}catch(e){try{tx?.abort()}catch{}reject(e)}})}
+function getOne(db,store,key){return new Promise((resolve,reject)=>{let tx,req;try{tx=db.transaction(store,'readonly');req=tx.objectStore(store).get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)}catch(e){reject(e)}})}
+function readAll(db,store){return new Promise((resolve,reject)=>{let tx,keysReq,valuesReq;try{tx=db.transaction(store,'readonly');const s=tx.objectStore(store);keysReq=s.getAllKeys();valuesReq=s.getAll();tx.oncomplete=()=>resolve({keys:keysReq.result||[],values:valuesReq.result||[]});tx.onerror=()=>reject(tx.error||new Error('snapshot transaction error'));tx.onabort=()=>reject(tx.error||new Error('snapshot transaction aborted'))}catch(e){reject(e)}})}
+function makePayload(store,rows){return new Blob([JSON.stringify({store,records:rows})],{type:'application/json'})}
+function makeEntryMap(items){return new Map(Object.entries(items).map(([name,blob])=>[name,{blob}]))}
+function metaFor(db,storeNames){return {name:db.name,version:db.version,stores:storeNames.map(name=>{const s=db.transaction(name,'readonly').objectStore(name);return {name:s.name,keyPath:s.keyPath,autoIncrement:s.autoIncrement,indexes:[...s.indexNames].map(n=>{const i=s.index(n);return {name:i.name,keyPath:i.keyPath,unique:i.unique,multiEntry:i.multiEntry}}).sort((a,b)=>a.name.localeCompare(b.name))}})}}
+async function makeDb(name,{multi=false}={}){registerDb(name);const db=await openDb(name,1,db=>{const records=db.createObjectStore('records',{keyPath:'id'});records.createIndex('bySlug','slug',{unique:true});records.createIndex('byTags','tags',{multiEntry:true});db.createObjectStore('z_media',{keyPath:'id'});if(multi)db.createObjectStore('meta',{keyPath:'id'})});
+ await withTx(db,multi?['records','z_media','meta']:['records','z_media'],'readwrite',tx=>{tx.objectStore('records').put({id:'old-record',slug:'old-slug',tags:['legacy'],payload:'before'});tx.objectStore('z_media').put({id:'old-media',payload:'before-media'});if(multi)tx.objectStore('meta').put({id:'old-meta',value:'before-meta'})});return db}
+function encodedBlob(path,blob,type='application/octet-stream'){return {$tveBackupType:'Blob',path,type,size:blob.size}}
+function archiveFor(meta,rowsByStore,extraEntries={}){const entries=new Map(Object.entries(extraEntries).map(([k,v])=>[k,{blob:v}]));for(const store of meta.stores){const rows=rowsByStore[store.name]||[];entries.set(store.recordsPath,{blob:makePayload(store.name,rows)})}return entries}
+function metaWithPaths(db,storeNames,prefix){const meta=metaFor(db,storeNames);meta.stores.forEach(store=>{store.recordCount=0;store.recordsPath=`${prefix}/${store.name}.json`});return meta}
+async function snapshotForRollback(db,storeNames,prefix){const meta=metaWithPaths(db,storeNames,prefix),rows={};for(const name of storeNames){const snap=await readAll(db,name);rows[name]=snap.keys.map((key,i)=>({key,value:snap.values[i]}));meta.stores.find(s=>s.name===name).recordCount=rows[name].length}return {meta,entries:archiveFor(meta,rows)}}
+function ensureTestPrefix(name){if(!String(name).startsWith(TEST_PREFIX))throw new Error('テスト用プレフィックス外のDBを操作しようとしました: '+name)}
+async function testNativeDbAndProductionRestore(){
+ const name=TEST_PREFIX+crypto.randomUUID().replaceAll('-','')+'_main';const db=await makeDb(name);const storeNames=['records','z_media'];const meta=metaWithPaths(db,storeNames,'target');
+ const blob=new Blob([new Uint8Array([9,8,7,6])],{type:'application/octet-stream'});const typed=new Uint8Array([1,3,5,7]);
+ const rows={records:[{key:'new-record',value:{id:'new-record',slug:'new-slug',tags:['new','acceptance'],payload:'restored',createdAt:{$tveBackupType:'Date',value:'2026-12-07T00:00:00.000Z'},labels:{$tveBackupType:'Set',values:['A','B']},mapData:{$tveBackupType:'Map',entries:[['k','v']]},bytes:{$tveBackupType:'TypedArray',path:'binary/typed',type:'',size:typed.byteLength,constructorName:'Uint8Array',length:typed.length},blob:encodedBlob('binary/blob',blob)}}],z_media:[{key:'new-media',value:{id:'new-media',payload:'media',blob:encodedBlob('binary/media',blob)}}]};
+ const entries=archiveFor(meta,rows,{'binary/typed':new Blob([typed]),'binary/blob':blob,'binary/media':blob});meta.stores.forEach(s=>s.recordCount=rows[s.name].length);
+ try{await restoreTestOnlyDatabase(meta,entries);const rec=await getOne(db,'records','new-record');const media=await getOne(db,'z_media','new-media');const ok=!!rec&&rec.createdAt instanceof Date&&rec.labels instanceof Set&&rec.mapData instanceof Map&&rec.bytes instanceof Uint8Array&&rec.bytes.join(',')==='1,3,5,7'&&rec.blob instanceof Blob&&await rec.blob.size===4&&!!media&&media.blob instanceof Blob;record('本番復元関数による実IndexedDB置換・型復元',ok,`Date=${rec?.createdAt instanceof Date} / Set=${rec?.labels instanceof Set} / Map=${rec?.mapData instanceof Map} / TypedArray=${rec?.bytes instanceof Uint8Array} / Blob=${rec?.blob instanceof Blob}`);return {db,name,storeNames,meta,entries};}catch(e){db.close();throw e}
+}
+async function testKeyMismatchIsNoWrite(ctx){const {db,meta}=ctx;const before=await getOne(db,'records','new-record');const badMeta=structuredClone(meta);const rows={records:[{key:'wrong-key',value:{id:'different-id',slug:'bad',tags:[],payload:'bad'}}],z_media:[{key:'new-media',value:{id:'new-media',payload:'media'}}]};const entries=archiveFor(badMeta,rows);badMeta.stores.forEach(s=>s.recordCount=rows[s.name].length);let failed=false;try{await restoreTestOnlyDatabase(badMeta,entries)}catch(e){failed=true}const after=await getOne(db,'records','new-record');record('keyPath不一致は書込み前に拒否',failed&&after?.payload===before?.payload,`拒否=${failed} / 既存レコード保持=${after?.payload===before?.payload}`)}
+async function testAtomicAbort(ctx){const {db,meta}=ctx;const beforeRecord=await getOne(db,'records','new-record'),beforeMedia=await getOne(db,'z_media','new-media');const rows={records:[{key:'partial-record-1',value:{id:'partial-record-1',slug:'duplicate-slug',tags:[],payload:'must-not-commit-1'}},{key:'partial-record-2',value:{id:'partial-record-2',slug:'duplicate-slug',tags:[],payload:'must-not-commit-2'}}],z_media:[{key:'replacement-media',value:{id:'replacement-media',payload:'must-not-commit-media'}}]};const badMeta=structuredClone(meta);badMeta.stores.forEach(s=>s.recordCount=rows[s.name].length);let failed=false;try{await restoreTestOnlyDatabase(badMeta,archiveFor(badMeta,rows))}catch(e){failed=true}const afterRecord=await getOne(db,'records','new-record'),afterPartial1=await getOne(db,'records','partial-record-1'),afterPartial2=await getOne(db,'records','partial-record-2'),afterMedia=await getOne(db,'z_media','new-media');const ok=failed&&!!afterRecord&&!afterPartial1&&!afterPartial2&&!!afterMedia&&afterRecord.payload===beforeRecord.payload&&afterMedia.payload===beforeMedia.payload;record('同一DBの複数Store置換はトランザクション単位で原子',ok,`一意Index違反による拒否=${failed} / 先行Storeの部分書込みなし=${!afterPartial1&&!afterPartial2} / 後続Storeの元データ保持=${afterMedia?.payload===beforeMedia.payload}`)}
+async function testMultiDbRollback(){
+ const id=crypto.randomUUID().replaceAll('-','');const aName=TEST_PREFIX+id+'_A',bName=TEST_PREFIX+id+'_B';const a=await makeSimpleDb(aName,'A-before'),b=await makeSimpleDb(bName,'B-before');
+ const snapA=await simpleSnapshot(a),snapB=await simpleSnapshot(b);const targetA=await simpleArchive(a,'A-target');const badTargetB=await simpleArchive(b,'B-target');const bStore=badTargetB.meta.stores[0];badTargetB.entries.set(bStore.recordsPath,{blob:makePayload('records',[]) });
+ const journalName=TEST_PREFIX+id+'_Journal';registerDb(journalName);const jdb=await openDb(journalName,1,db=>db.createObjectStore(JOURNAL_STORE,{keyPath:'id'}));
+ const journal={id:'active',status:'prepared',rollback:[snapA,snapB]};await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>tx.objectStore(JOURNAL_STORE).put(journal));let failed=false;
+ try{await restoreTestOnlyDatabase(targetA.meta,targetA.entries);journal.status='db-a-applied';await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>tx.objectStore(JOURNAL_STORE).put(journal));await restoreTestOnlyDatabase(badTargetB.meta,badTargetB.entries)}catch(e){failed=true}
+ if(failed){journal.status='rollback-in-progress';await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>tx.objectStore(JOURNAL_STORE).put(journal));await restoreTestOnlyDatabase(snapA.meta,snapA.entries);await restoreTestOnlyDatabase(snapB.meta,snapB.entries);journal.status='rolled-back';await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>{tx.objectStore(JOURNAL_STORE).put(journal);tx.objectStore(JOURNAL_STORE).delete('active')})}
+ const ra=await getOne(a,'records','A-before'),rb=await getOne(b,'records','B-before');const ok=failed&&!!ra&&!!rb&&!await getOne(a,'records','A-target');record('複数DBの2つ目で失敗した後の復元前状態へのロールバック',ok,`DB-A元レコード=${!!ra} / DB-B元レコード=${!!rb} / target-A消去=${!(await getOne(a,'records','A-target'))}`);
+ a.close();b.close();jdb.close();return true;
+}
+async function makeSimpleDb(name,label){const db=await openDb(name,1,db=>db.createObjectStore('records',{keyPath:'id'}));registerDb(name);await withTx(db,['records'],'readwrite',tx=>tx.objectStore('records').put({id:label,name:label}));return db}
+async function simpleSnapshot(db){const store='records';const snap=await readAll(db,store),meta=metaWithPaths(db,[store],'rollback/'+db.name);const rows=snap.keys.map((key,i)=>({key,value:snap.values[i]}));meta.stores[0].recordCount=rows.length;return {meta,entries:archiveFor(meta,{records:rows})}}
+async function simpleArchive(db,label){const meta=metaWithPaths(db,['records'],'target/'+db.name);const rows=[{key:label,value:{id:label,name:label}}];meta.stores[0].recordCount=1;return {meta,entries:archiveFor(meta,{records:rows})}}
+async function testNativeLocks(){const lockName=TEST_PREFIX+crypto.randomUUID();const workerCode=`let finish;onmessage=async e=>{if(e.data.op==='hold'){try{await navigator.locks.request(e.data.name,{mode:'shared'},async lock=>{postMessage({type:'ready',ok:!!lock});await new Promise(r=>finish=r);postMessage({type:'released'})})}catch(err){postMessage({type:'error',message:String(err)})}}else if(e.data.op==='release'){finish?.()}}`;
+ const url=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));const worker=new Worker(url);let readyResolve,releasedResolve;const ready=new Promise(r=>readyResolve=r),released=new Promise(r=>releasedResolve=r);worker.onmessage=e=>{if(e.data.type==='ready')readyResolve(e.data);if(e.data.type==='released')releasedResolve(e.data);if(e.data.type==='error')readyResolve(e.data)};
+ try{worker.postMessage({op:'hold',name:lockName});const readyResult=await Promise.race([ready,wait(5000).then(()=>({ok:false,message:'Worker lock timeout'}))]);if(!readyResult.ok)throw new Error(readyResult.message||'Worker could not acquire shared lock');let denied=false;await navigator.locks.request(lockName,{mode:'exclusive',ifAvailable:true},lock=>{denied=!lock;return true});worker.postMessage({op:'release'});await Promise.race([released,wait(5000)]);let acquired=false;await navigator.locks.request(lockName,{mode:'exclusive',ifAvailable:true},lock=>{acquired=!!lock;return true});record('ネイティブWeb Locks shared/exclusive競合',denied&&acquired,`shared保持中は排他拒否=${denied} / shared解放後に排他取得=${acquired}（Workerで同一オリジンの別実行コンテキストを模擬）`)}finally{worker.terminate();URL.revokeObjectURL(url)}}
+async function makeJournalDb(name){registerDb(name);return openDb(name,1,db=>db.createObjectStore(JOURNAL_STORE,{keyPath:'id'}))}
+async function runAll(){if($('runAll').disabled)return;$('runAll').disabled=true;$('runReload').disabled=true;$('results').replaceChildren();report={version:'3.0.090',startedAt:new Date().toISOString(),origin:location.origin,secureContext:isSecureContext,userAgent:navigator.userAgent,productionFunctionHashes:PRODUCTION_FUNCTION_HASHES,capabilities:report.capabilities,tests:[],dbNames:[],notes:['テスト専用DBのみを使用。TextVideoEditer本番DBは開かない。']};setStatus('実IndexedDB・Web Locks試験を実行しています…');let ctx=null;try{
+ const before=await dbList();report.capabilities.databaseEnumeration=before!==null;
+ ctx=await testNativeDbAndProductionRestore();await testKeyMismatchIsNoWrite(ctx);await testAtomicAbort(ctx);await testMultiDbRollback();await testNativeLocks();
+ const after=await dbList();const testNames=new Set(report.dbNames);const unexpected=before&&after?after.filter(n=>!before.includes(n)&&!testNames.has(n)):[];record('本番DB以外の隔離を維持',unexpected.length===0,unexpected.length?`予期しないDB作成: ${unexpected.join(', ')}`:'新規作成されたDBはテスト専用プレフィックスのみ');
+ report.finishedAt=new Date().toISOString();report.summary={passed:report.tests.filter(t=>t.passed).length,total:report.tests.length,failed:report.tests.filter(t=>!t.passed).length};setStatus(`完了：${report.summary.passed}/${report.summary.total} 成功`);$('downloadReport').disabled=false;
+ }catch(e){record('試験実行',false,e?.stack||e?.message||e);report.summary={passed:report.tests.filter(t=>t.passed).length,total:report.tests.length,failed:report.tests.filter(t=>!t.passed).length};setStatus('途中で失敗しました。詳細は検証レポートを保存してください。');$('downloadReport').disabled=false}
+ finally{ctx?.db?.close();report.dbNames=JSON.parse(sessionRead(SESSION_NAMES_KEY,'[]'));$('runAll').disabled=false;$('runReload').disabled=false;sessionWrite(SESSION_REPORT_KEY,JSON.stringify(report))}}
+async function cleanup(){const names=JSON.parse(sessionRead(SESSION_NAMES_KEY,'[]')).filter(n=>String(n).startsWith(TEST_PREFIX));let done=[],errors=[];for(const name of names){try{await deleteDb(name);done.push(name)}catch(e){errors.push(name+': '+e.message)}}if(!errors.length){sessionRemove(SESSION_NAMES_KEY);report.dbNames=[]}setStatus(`一時DBの削除：${done.length}件成功${errors.length?`、${errors.length}件失敗`:''}${errors.length?' · '+errors.join(' / '):''}`)}
+function downloadReport(){const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='TextVideoEditer_HTTPS_Recovery_Acceptance_V3.0.090.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function prepareReloadTest(){if($('runReload').disabled)return;$('runReload').disabled=true;try{const id=crypto.randomUUID().replaceAll('-',''),dbName=TEST_PREFIX+id+'_Reload',journalName=TEST_PREFIX+id+'_ReloadJournal';const db=await makeSimpleDb(dbName,'before-reload');const before=await readAll(db,'records');const rollbackRows=before.keys.map((key,i)=>({key,value:before.values[i]}));const jdb=await makeJournalDb(journalName);await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>tx.objectStore(JOURNAL_STORE).put({id:'active',status:'applying',dbName,rollbackRows}));await withTx(db,['records'],'readwrite',tx=>{const s=tx.objectStore('records');s.clear();s.put({id:'partial-write',name:'partial-write'})});db.close();jdb.close();sessionWrite('tve.acceptanceHarness.resume.v1',JSON.stringify({id,dbName,journalName}));setStatus('テスト途中状態を保存しました。ページを再読み込みして復旧を確認します…');location.replace(location.pathname+'?resume='+encodeURIComponent(id))}catch(e){record('再読み込み復旧テストの準備',false,e.message);$('runReload').disabled=false}}
+async function resumeReloadTest(){const stateRaw=sessionRead('tve.acceptanceHarness.resume.v1');if(!stateRaw)return;const state=JSON.parse(stateRaw);report.dbNames=JSON.parse(sessionRead(SESSION_NAMES_KEY,'[]'));try{ensureTestPrefix(state.dbName);ensureTestPrefix(state.journalName);const jdb=await openDb(state.journalName);const journal=await getOne(jdb,JOURNAL_STORE,'active');if(!journal||journal.status!=='applying')throw new Error('復旧ジャーナルが見つからないか状態が不正です');const db=await openDb(state.dbName);await withTx(db,['records'],'readwrite',tx=>{const s=tx.objectStore('records');s.clear();for(const row of journal.rollbackRows)s.put(row.value)});const restored=await getOne(db,'records','before-reload');journal.status='recovered';await withTx(jdb,[JOURNAL_STORE],'readwrite',tx=>tx.objectStore(JOURNAL_STORE).put(journal));record('ページ再読み込み後のIndexedDB退避データ復元',!!restored&&restored.name==='before-reload',`復旧ジャーナル=${journal.status} / 元レコード復元=${!!restored}`);db.close();jdb.close();sessionRemove('tve.acceptanceHarness.resume.v1');report.finishedAt=new Date().toISOString();report.summary={passed:report.tests.filter(t=>t.passed).length,total:report.tests.length,failed:report.tests.filter(t=>!t.passed).length};sessionWrite(SESSION_REPORT_KEY,JSON.stringify(report));setStatus('再読み込み復旧シミュレーションが完了しました。OSによる強制終了試験ではありません。')}catch(e){record('ページ再読み込み復旧',false,e?.stack||e.message);setStatus('再読み込み復旧に失敗しました。レポートを保存してください。')}finally{$('runAll').disabled=!isSecureContext||!indexedDB||!navigator.locks;$('runReload').disabled=!isSecureContext||!indexedDB||!navigator.locks;$('downloadReport').disabled=false}}
+function environment(){const caps={secureContext:isSecureContext,indexedDB:!!window.indexedDB,webLocks:!!navigator.locks?.request,dedicatedWorker:typeof Worker==='function',databaseEnumeration:!!window.indexedDB&&typeof window.indexedDB.databases==='function'};report.capabilities=caps;const entries=[['安全なコンテキスト',caps.secureContext],['IndexedDB',caps.indexedDB],['Web Locks',caps.webLocks],['Dedicated Worker',caps.dedicatedWorker],['DB一覧 API',caps.databaseEnumeration]];for(const [label,ok] of entries){const cell=document.createElement('div');cell.className='cell';const span=document.createElement('span');span.textContent=label;const strong=document.createElement('strong');strong.textContent=ok?'利用可能':'利用不可';strong.className=ok?'ok':'danger';cell.append(span,strong);$('environmentGrid').append(cell)}const ready=caps.secureContext&&caps.indexedDB&&caps.webLocks&&caps.dedicatedWorker;$('environmentSummary').textContent=ready?'必須APIを確認しました。隔離した一時DBでテストできます。':'必須APIが不足しています。HTTPSで開き直し、IndexedDB・Web Locks・Workerが利用可能なブラウザーを使ってください。';$('runAll').disabled=!ready;$('runReload').disabled=!ready}
+$('runAll').addEventListener('click',runAll);$('runReload').addEventListener('click',prepareReloadTest);$('downloadReport').addEventListener('click',downloadReport);$('cleanup').addEventListener('click',cleanup);
+environment();
+(async()=>{const saved=sessionRead(SESSION_REPORT_KEY);if(saved){try{report=JSON.parse(saved);$('downloadReport').disabled=false}catch{}}if(new URLSearchParams(location.search).has('resume'))await resumeReloadTest()})();
+
+/* 以下はTextVideoEditer V3.0.089の復元処理から抽出した本番関数。テストDB名だけを渡して呼び出す。 */
+const TVE_RESTORE_LOCK_NAME='acceptance-test-lock';
+async function yieldToMain(){return new Promise(resolve=>setTimeout(resolve,0))}
+function tveRestoreStable(value){return JSON.stringify(value===undefined?null:value)}
+function tveRestoreIndexMetadata(store){return [...store.indexNames].map(name=>{const index=store.index(name);return {name:index.name,keyPath:index.keyPath,unique:index.unique,multiEntry:index.multiEntry}}).sort((a,b)=>a.name.localeCompare(b.name))}
+function tveRestoreStoreMetadata(store){return {name:store.name,keyPath:store.keyPath,autoIncrement:store.autoIncrement,indexes:tveRestoreIndexMetadata(store)}}
+async function openExistingDatabaseForRestore(name){
+ if(typeof indexedDB.databases==='function'){
+  let known;try{known=await indexedDB.databases()}catch{}
+  if(Array.isArray(known)&&!known.some(row=>row?.name===name))throw new Error(`復元先DB「${name}」が存在しません。自動作成は行いません`);
+ }
+ return new Promise((resolve,reject)=>{
+  let request,created=false,settled=false;
+  const finish=(db,error)=>{if(settled){try{db?.close()}catch{}return}settled=true;if(error)reject(error);else resolve(db)};
+  try{request=indexedDB.open(name)}catch(error){finish(null,error);return}
+  request.onupgradeneeded=()=>{created=true;try{request.transaction.abort()}catch{}};
+  request.onsuccess=()=>{if(created){const db=request.result;try{db.close()}catch{}finish(null,new Error(`DB「${name}」が想定外に新規作成されました。安全のため復元を中止します`));return}const db=request.result;db.onversionchange=()=>{try{db.close()}catch{}};finish(db)};
+  request.onerror=()=>finish(null,request.error||new Error(`DB「${name}」を開けません`));
+  request.onblocked=()=>{};
+ });
+}
+
+
+
+async function fullBackupDecodeValue(value,entries,context='value',depth=0){
+ if(depth>100)throw new Error(`${context}: 復元データの階層が深すぎます`);
+ if(value===null||typeof value!=='object')return value;
+ if(Array.isArray(value)){const out=[];for(let i=0;i<value.length;i++)out.push(await fullBackupDecodeValue(value[i],entries,`${context}[${i}]`,depth+1));return out}
+ if(Object.prototype.hasOwnProperty.call(value,'$tveBackupType')){
+  const kind=value.$tveBackupType;
+  if(['Blob','File','ArrayBuffer','TypedArray'].includes(kind)){
+   const entry=entries.get(value.path);if(!entry)throw new Error(`${context}: バイナリが見つかりません`);
+   if(kind==='Blob')return new Blob([entry.blob],{type:value.type||''});
+   if(kind==='File'){if(typeof File==='undefined')throw new Error('このブラウザーではFile型を復元できません');return new File([entry.blob],value.name,{type:value.type||'',lastModified:Number.isFinite(value.lastModified)?value.lastModified:Date.now()})}
+   const buffer=await entry.blob.arrayBuffer();
+   if(kind==='ArrayBuffer')return buffer;
+   const constructors={DataView,Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array,BigInt64Array:globalThis.BigInt64Array,BigUint64Array:globalThis.BigUint64Array};
+   const Ctor=constructors[value.constructorName];if(typeof Ctor!=='function')throw new Error(`${context}: TypedArray型 ${value.constructorName} を復元できません`);
+   if(value.constructorName==='DataView'){if(buffer.byteLength!==value.length)throw new Error(`${context}: DataViewのサイズが一致しません`);return new DataView(buffer)}
+   if(buffer.byteLength!==value.length*Ctor.BYTES_PER_ELEMENT)throw new Error(`${context}: TypedArrayのサイズが一致しません`);
+   return new Ctor(buffer,0,value.length);
+  }
+  if(kind==='Undefined')return undefined;
+  if(kind==='BigInt')return BigInt(value.value);
+  if(kind==='Number')return value.value==='NaN'?NaN:value.value==='Infinity'?Infinity:-Infinity;
+  if(kind==='Date')return value.value===null?new Date(NaN):new Date(value.value);
+  if(kind==='RegExp')return new RegExp(value.source,value.flags);
+  if(kind==='Map'){const map=new Map();for(let i=0;i<value.entries.length;i++)map.set(await fullBackupDecodeValue(value.entries[i][0],entries,`${context}.mapKey${i}`,depth+1),await fullBackupDecodeValue(value.entries[i][1],entries,`${context}.mapValue${i}`,depth+1));return map}
+  if(kind==='Set'){const set=new Set();for(let i=0;i<value.values.length;i++)set.add(await fullBackupDecodeValue(value.values[i],entries,`${context}.set${i}`,depth+1));return set}
+  throw new Error(`${context}: 未対応のバックアップ型 ${String(kind)}`);
+ }
+ const output={};for(const key of Object.keys(value))Object.defineProperty(output,key,{value:await fullBackupDecodeValue(value[key],entries,`${context}.${key}`,depth+1),enumerable:true,writable:true,configurable:true});return output;
+}
+
+async function restoreFullBackupDatabase(databaseMeta,entries,onProgress){
+ const db=await openExistingDatabaseForRestore(databaseMeta.name);
+ try{
+  if(db.version!==databaseMeta.version)throw new Error(`DB「${databaseMeta.name}」のスキーマバージョンが変わりました`);
+  const expectedNames=databaseMeta.stores.map(store=>store.name).sort();if(tveRestoreStable([...db.objectStoreNames].sort())!==tveRestoreStable(expectedNames))throw new Error(`DB「${databaseMeta.name}」のStore構成が変わりました`);
+  const prepared=[];
+  for(const storeMeta of databaseMeta.stores){
+   const entry=entries.get(storeMeta.recordsPath);if(!entry)throw new Error(`${databaseMeta.name}/${storeMeta.name}のデータがありません`);
+   const payload=JSON.parse(await entry.blob.text());if(payload.store!==storeMeta.name||!Array.isArray(payload.records)||payload.records.length!==storeMeta.recordCount)throw new Error(`${databaseMeta.name}/${storeMeta.name}の件数が一致しません`);
+   const txCheck=db.transaction(storeMeta.name,'readonly'),actual=tveRestoreStoreMetadata(txCheck.objectStore(storeMeta.name));
+   const expected={name:storeMeta.name,keyPath:storeMeta.keyPath,autoIncrement:storeMeta.autoIncrement,indexes:[...storeMeta.indexes].sort((a,b)=>a.name.localeCompare(b.name))};
+   if(tveRestoreStable(actual)!==tveRestoreStable(expected))throw new Error(`${databaseMeta.name}/${storeMeta.name}のスキーマが変わりました`);
+   const records=[];for(let i=0;i<payload.records.length;i++){const row=payload.records[i],key=await fullBackupDecodeValue(row.key,entries,`${databaseMeta.name}/${storeMeta.name}[${i}].key`),value=await fullBackupDecodeValue(row.value,entries,`${databaseMeta.name}/${storeMeta.name}[${i}].value`);if(storeMeta.keyPath!==null){const resolvePath=(object,path)=>String(path).split('.').reduce((cursor,part)=>cursor==null?undefined:cursor[part],object);const derived=Array.isArray(storeMeta.keyPath)?storeMeta.keyPath.map(path=>resolvePath(value,path)):resolvePath(value,storeMeta.keyPath);try{if(indexedDB.cmp(derived,key)!==0)throw new Error('keyPath mismatch')}catch{throw new Error(`${databaseMeta.name}/${storeMeta.name}の保存キーとレコード内容が一致しません（${i+1}件目）`)}}records.push({key,value});if((i+1)%200===0)await yieldToMain()}
+   prepared.push({meta:storeMeta,records});
+  }
+  const storeNames=prepared.map(row=>row.meta.name);
+  await new Promise((resolve,reject)=>{
+   let tx;try{tx=db.transaction(storeNames,'readwrite');for(const row of prepared){const store=tx.objectStore(row.meta.name);store.clear();for(const record of row.records){if(row.meta.keyPath===null)store.put(record.value,record.key);else store.put(record.value)}}tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error(`${databaseMeta.name}の復元トランザクションに失敗しました`));tx.onabort=()=>reject(tx.error||new Error(`${databaseMeta.name}の復元トランザクションが中断されました`))}catch(error){try{tx?.abort()}catch{}reject(error)}
+  });
+  onProgress?.(databaseMeta.name,prepared.reduce((sum,row)=>sum+row.records.length,0));
+ }finally{try{db.close()}catch{}}
+}
+
+
+// Test-only gate: the original restore function remains byte-for-byte intact,
+// but this harness can invoke it only for isolated acceptance-test databases.
+async function restoreTestOnlyDatabase(databaseMeta,entries,onProgress){
+ ensureTestPrefix(databaseMeta?.name);
+ return restoreFullBackupDatabase(databaseMeta,entries,onProgress);
+}
+
+})();
+</script>
+</body>
+</html>

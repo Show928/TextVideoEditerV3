@@ -8,11 +8,11 @@ TextVideoEditer のブラウザー受け入れテストサイトです。
 - 基礎スモークテスト: トップページ
 - V3.0.090 復元受け入れテスト: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
 
-Pages は `main` ブランチのルートから公開します。変更はGitHub Pagesのブランチ公開処理によって自動反映されます。
+`main` ブランチへの push と workflow_dispatch で GitHub Actions がサイト全体をデプロイします。
 
 ## テストDBの安全範囲
 
-テストページが作成・変更・削除する IndexedDB は `TextVideoEditerAcceptanceTest_` で始まるものに限定しています。TextVideoEditer本番DB名は使用しません。復元関数呼び出し前にもプレフィックスを検査します。
+テストページが作成・変更・削除する IndexedDB は `TextVideoEditerAcceptanceTest_` で始まるものに限定しています。復元関数の呼び出し前にもプレフィックスを検査します。
 
 ## 注意
 

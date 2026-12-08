@@ -68,6 +68,11 @@ if latest_version >= (3, 0, 92):
     missing = [item for item in required if item not in latest_source]
     if missing:
         raise SystemExit("V3.0.092 UI unification is incomplete: " + ", ".join(missing))
+if latest_version >= (3, 0, 93):
+    required = ["TextVideoEditerAssetHubOrganization","mergeAssets","mergeFolders","applyFolderDelete","hubLibraryRepositoryMode"]
+    missing = [item for item in required if item not in latest_source]
+    if missing:
+        raise SystemExit("V3.0.093 asset repository bridge is incomplete: " + ", ".join(missing))
 
 index_path = ROOT / "index.html"
 if not index_path.exists() or index_path.read_text(encoding="utf-8") != latest_source:

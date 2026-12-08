@@ -5,6 +5,11 @@ import sys
 
 ROOT = Path.cwd()
 MARKER = ROOT / ".github/patches/v3.0.091.ready"
+NEXT_MARKER_093 = ROOT / ".github/patches/v3.0.093.ready"
+if NEXT_MARKER_093.exists():
+    subprocess.run([sys.executable, ".github/scripts/apply_v3_0_093.py"], cwd=ROOT, check=True)
+    raise SystemExit(0)
+
 NEXT_MARKER = ROOT / ".github/patches/v3.0.092.ready"
 if NEXT_MARKER.exists():
     subprocess.run([sys.executable, ".github/scripts/apply_v3_0_092.py"], cwd=ROOT, check=True)

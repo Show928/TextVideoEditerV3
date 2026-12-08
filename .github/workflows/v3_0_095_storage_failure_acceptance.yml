@@ -1,0 +1,44 @@
+name: V3.0.095 isolated database failure acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_storage_failure_acceptance.py"
+      - ".github/workflows/v3_0_095_storage_failure_acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-095-storage-failure-acceptance
+  cancel-in-progress: true
+
+jobs:
+  storage-failure-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run isolated DB blocked and quota acceptance
+        run: python .github/scripts/run_v3_0_095_storage_failure_acceptance.py
+      - name: Upload storage failure acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.095-storage-failure-acceptance-report
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14

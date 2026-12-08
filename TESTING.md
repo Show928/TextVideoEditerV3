@@ -2,11 +2,12 @@
 
 ## 公開ページ
 
-- サイト: https://show928.github.io/TextVideoEditerV3/
+- 本体アプリ: https://show928.github.io/TextVideoEditerV3/
+- 受け入れテスト案内: https://show928.github.io/TextVideoEditerV3/acceptance-tests.html
 - 完全試験: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
 - 最新の受け入れ結果: [V3.0.090 ブラウザー受け入れ試験結果](./reports/V3.0.090_acceptance_2026-12-08.md)
 
-`.github/workflows/pages.yml` が `main` への push と workflow_dispatch でサイト全体をデプロイします。GitHub Actionsの **Deploy browser acceptance test to GitHub Pages** で実行結果を確認できます。
+`main` への直接コミットのみで更新します。ブランチやPRは使いません。GitHub Actionsが最新のバージョン別HTMLを `index.html` に同期してから公開します。`index.html` の同期だけのコミットはループ防止のためworkflowのpush対象外です。GitHub Actionsの **Deploy browser acceptance test to GitHub Pages** で実行結果を確認できます。
 
 ## V3.0.091 静的検証記録
 

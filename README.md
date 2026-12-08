@@ -1,20 +1,25 @@
 # TextVideoEditerV3
 
-TextVideoEditer のブラウザー受け入れテストサイトです。
+TextVideoEditer の本体アプリとブラウザー受け入れテストを公開しています。
 
 ## GitHub Pages
 
-- サイト: https://show928.github.io/TextVideoEditerV3/
-- 基礎スモークテスト: トップページ
+- 本体アプリ（常に最新）: https://show928.github.io/TextVideoEditerV3/
+- 受け入れテスト案内: https://show928.github.io/TextVideoEditerV3/acceptance-tests.html
 - V3.0.090 復元受け入れテスト: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
 
-`main` ブランチへの push と workflow_dispatch で GitHub Actions がサイト全体をデプロイします。
+`main` へ直接コミットする運用です。作業用ブランチ・PRは使いません。`TextVideoEditer_Ver.*.html` のうち最も新しいバージョンをGitHub Actionsが `index.html` に同期してから公開します。`index.html` だけの同期コミットは再実行ループを避けるためデプロイ対象から除外します。
 
 ## アプリ本体
 
-- [TextVideoEditer V3.0.091](./TextVideoEditer_Ver.3.0.091_PreMigrationBackupGuard.html)
+- [最新のTextVideoEditer（index.html）](./)
+- [バージョン別HTML V3.0.091](./TextVideoEditer_Ver.3.0.091_PreMigrationBackupGuard.html)
 - [V3.0.091 静的検証・公開記録](./reports/V3.0.091_static_validation_2026-12-08.md)
 - V3.0.089を基準に、共通管理への初回メタデータ登録前に完全バックアップを作成・検証し、端末保存の明示確認を必須化しました。
+
+## 更新履歴
+
+[CHANGELOG.md](./CHANGELOG.md) にバージョンごとの変更内容を記録します。更新時はチャットでも、バージョン・変更点・検証状況をお知らせします。
 
 ## 最新の試験結果
 

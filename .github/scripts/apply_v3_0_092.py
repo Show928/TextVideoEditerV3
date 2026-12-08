@@ -66,8 +66,8 @@ folderPrep=folderMap+"""
    ?flattenedFolders.filter(folder=>String(folder.parentId||'')===String(currentFolderForCards)):[];
 """
 rep(folderMap,folderPrep.rstrip(),"folder source")
-oldSummary=" · 動画 "+"$"+"{countBy('video')}"
-newSummary=" · フォルダー "+"$"+"{folderCards.length} · 動画 "+"$"+"{countBy('video')}"
+oldSummary="$('#hubLibrarySummary').textContent="+chr(96)+"$"+"{filtered.length} / "+"$"+"{rows.length} 素材 · 動画 "+"$"+"{countBy('video')}"
+newSummary="$('#hubLibrarySummary').textContent="+chr(96)+"$"+"{filtered.length} / "+"$"+"{rows.length} 素材 · フォルダー "+"$"+"{folderCards.length} · 動画 "+"$"+"{countBy('video')}"
 rep(oldSummary,newSummary,"folder summary")
 
 rs=s.index("async function renderHubLibrary(){")

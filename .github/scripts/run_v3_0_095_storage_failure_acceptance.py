@@ -175,7 +175,7 @@ def run_quota_test(playwright, app_url):
         }""", baseline_key)
         record("障害注入前の既存BlobをテストDBへ保存", baseline_saved is True, baseline_key)
 
-        await page.locator('[data-hub-tab="library"]').click()
+        page.locator('[data-hub-tab="library"]').click()
         page.wait_for_function("() => document.body.dataset.appView !== 'editor'")
         page.locator("#hubLibraryInput").wait_for(state="attached")
 

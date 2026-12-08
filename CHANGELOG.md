@@ -7,7 +7,9 @@
 - 再試行上限後は保留データと診断情報を維持し、無限ループを防止。明示flushで再送可能。
 - テスト専用Chromiumプロファイルでtransaction abortを注入し、回復・4回での停止・明示flush回復を確認：8 / 8成功、失敗0件。
 - 既存DBスキーマ、プロジェクト本文、素材Blob、サムネイル、自動保存、復旧データは変更なし。本番データ移行も未実施。
-- [V3.0.095隔離Chromium試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
+- [V3.0.095同期再試行試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
+- 2タブを同時起動する競合試験を追加。同一projectIdの異なる素材リンクで5回同時更新し、project itemとlinkの整合性・後続更新を確認：6 / 6成功、失敗0件。
+- [V3.0.095複数タブ同期試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)
 
 ## V3.0.094 — 2026-12-08
 - 編集画面の中央保存経路から、共通リポジトリのプロジェクトitemと素材使用linksをデバウンス同期。

@@ -972,3 +972,16 @@ TextMusicEditer V0.0.084のタイトル画面にあるプロジェクト・素�
 3. 実ファイルの選択・素材インポートを含むE2E。
 4. Firefox／WebKit、スマートフォン、幅320pxでの表示・操作。
 5. 実データ移行は棚卸し・完全バックアップ・利用者の明示操作まで行わない。
+
+
+---
+
+## V3.0.095 追補：複数タブ同期競合の受け入れ試験（2026-12-08）
+
+- 同一オリジンの2タブが共通IndexedDBを共有することを一時Chromiumプロファイルで確認。
+- BroadcastChannelで同時開始した同一projectIdの異なるスナップショット更新を5回実施し、各回で最終project itemと素材linkが同じ更新元を指すことを確認。
+- 後続タブの順序指定更新も確認。結果は6 / 6成功、失敗0件。
+- 試験Run：[48049688713](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)。詳細：[複数タブ同期受け入れレポート](../../reports/V3.0.095_multitab_sync_acceptance_2026-12-08.md)。
+- 一時プロファイルは終了時に削除。アプリHTML・DBスキーマ・既存ユーザーデータは変更なし。
+- 未完了：DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知、実ファイルインポート、Firefox／Safari、スマートフォン。
+

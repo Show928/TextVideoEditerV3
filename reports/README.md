@@ -11,6 +11,7 @@
 | V3.0.094 | [静的検証・ブラウザー受け入れ](./V3.0.094_static_validation_2026-12-08.md) | 静的検証と隔離Chromium試験18 / 18成功 |
 | V3.0.094監査 | [受け入れ試験監査](./V3.0.094_acceptance_audit_2026-12-08.md) | CIログ・コミット適用範囲・テスト手法・未検証項目・再試行課題 |
 | V3.0.095 | [同期再試行受け入れ](./V3.0.095_sync_retry_acceptance_2026-12-08.md) | transaction abort後の自動再試行・上限停止・明示flush回復、8 / 8成功 |
+| V3.0.095 | [複数タブ同期受け入れ](./V3.0.095_multitab_sync_acceptance_2026-12-08.md) | 2タブ同時更新5回・後続更新・item／link整合性、6 / 6成功 |
 
 ## V3.0.094試験監査
 
@@ -18,6 +19,7 @@
 
 ## 最新の実ブラウザー試験
 
+- [V3.0.095 複数タブ同期試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)
 - [V3.0.095 同期再試行試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
 - [V3.0.094 編集画面・共通リンク試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/47994844038)
 

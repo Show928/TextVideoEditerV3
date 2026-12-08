@@ -2,7 +2,7 @@
 
 この文書は、現在の受け入れ試験、残っている試験、過去バージョンの試験方法を整理します。静的検査、隔離ブラウザー試験、実ユーザーデータ移行は別の検証として扱います。
 
-## 1. 現行版 V3.0.094
+## 1. 現行版 V3.0.095
 
 ### 1.1 確認済みCI実行
 
@@ -55,8 +55,8 @@
 
 ### 1.4 未完了・未検証の項目
 
-1. 同一プロジェクトを複数タブから同時編集した場合の競合と更新順序。
-2. transaction abort後の上限付き再試行はV3.0.095で8/8確認済み。DB blocked、QuotaExceededError、DB接続拒否、恒久障害の通知は未検証。
+1. 同一プロジェクトを複数タブから同時更新する試験はV3.0.095で実施済み（5回の同時更新と後続更新の順序確認、6 / 6成功）。異なる端末・ブラウザー間は未検証。
+2. transaction abort後の上限付き再試行はV3.0.095で8 / 8確認済み。DB blocked、QuotaExceededError、DB接続拒否、恒久障害の利用者向け通知は未検証。
 3. 実際のファイル選択UIからの素材インポート。
 4. 実際の初回メタデータ移行フロー。
 5. Firefox／Safari（WebKit）でのIndexedDB・Web Locks・画面動作。
@@ -79,17 +79,29 @@ V3.0.094のコード監査で、同一signatureの同期失敗時に自動再試
 - 継続障害：自動試行は初回を含め4回で停止し、共通itemは作成されない。
 - 回復：上限到達後も保留した同期データを明示flushし、共通item登録が成功。
 - JavaScript例外：0件。テスト用一時プロファイルは閉じて削除。
-- テスト用migration markerと合成プロジェクトを直接作成し、同期APIの `scheduleProjectLinkSync` / `flushProjectLinkSync` を呼び出しています。編集画面のフルUI操作、複数タブ、DB blocked、QuotaExceededErrorの試験ではありません。
+- テスト用migration markerと合成プロジェクトを直接作成し、同期APIの `scheduleProjectLinkSync` / `flushProjectLinkSync` を呼び出しています。編集画面のフルUI操作、DB blocked、QuotaExceededErrorの試験ではありません（複数タブは別の1.8節で検証）。
 - [試験記録](./reports/V3.0.095_sync_retry_acceptance_2026-12-08.md) / [Run・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
 
 ### 1.7 残っているV3.0.095以降の試験
 
-1. 同一プロジェクトを複数タブから同時編集した場合の競合と更新順序。
-2. DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知。
-3. 実際のファイル選択UIからの素材インポート。
-4. 実際の初回メタデータ移行フロー。
-5. Firefox／Safari（WebKit）、スマートフォンでの動作。
-6. 実ユーザーデータの読み取り専用棚卸しと、バックアップ後の初回移行。
+1. DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知。
+2. 実際のファイル選択UIからの素材インポート。
+3. 実際の初回メタデータ移行フロー。
+4. Firefox／Safari（WebKit）、スマートフォンでの動作。
+5. 実ユーザーデータの読み取り専用棚卸しと、バックアップ後の初回移行。
+
+### 1.8 V3.0.095 複数タブ同期競合の隔離試験
+
+- Run：[48049688713](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)、Artifact ID：`16162866537`。
+- 試験対象コミット：`23899199c76d3f75b9cd10533f4f2fd15def1a68`。
+- 環境：Playwright／Chromium、新規の一時プロファイル。同一オリジンの2ページで共通IndexedDBを共有。
+- 結果：**6 / 6成功、失敗0件**。
+- 2タブをBroadcastChannelの同一合図で起動し、同一projectIdに異なるプロジェクト名・素材IDを同時同期する試験を5回実施。両タブの同期結果はすべて`ok:true`で、最終project itemの表示名と`uses` linkの素材IDが同じ更新元に一致。
+- 別試験でTab Aの同期完了後にTab Bから更新し、後続のTab Bのプロジェクト名・素材linkが最終状態へ反映されることを確認。
+- JavaScript例外0件。一時プロファイルは終了後に削除。
+- テスト用migration marker・合成素材2件・合成プロジェクトを直接作成し、`scheduleProjectLinkSync`／`flushProjectLinkSync` APIを実行。編集画面全体を2タブで操作するE2E、別ブラウザー／別端末、実ユーザーデータは対象外。
+
+詳細：[V3.0.095複数タブ同期受け入れレポート](./reports/V3.0.095_multitab_sync_acceptance_2026-12-08.md)。
 
 ## 2. V3.0.090 バックアップ・復元の隔離試験
 

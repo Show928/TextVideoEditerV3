@@ -28,10 +28,11 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 
 - V3.0.095 静的検証：成功。`index.html` とV3.0.095版HTMLのSHA一致。
 - V3.0.095 同期失敗時の隔離Chromium試験：8 / 8成功、失敗0件。
+- V3.0.095 複数タブ同期競合の隔離Chromium試験：6 / 6成功、失敗0件。
 - V3.0.094 編集画面・共通リンク試験：18 / 18成功、失敗0件。
 - V3.0.090 バックアップ復元受け入れ試験：7 / 7成功、失敗0件。
 - 実ユーザーデータの初回移行：未実施。
-- 複数タブ競合、DB blocked、QuotaExceededError、実素材インポート、Safari／Firefox、スマートフォンの試験：未完了。
+- DB blocked、QuotaExceededError、実素材インポート、Safari／Firefox、スマートフォンの試験：未完了。
 
 詳細は[現行の開発状況](./docs/current/status.md)と[検証レポート一覧](./reports/README.md)を参照してください。
 

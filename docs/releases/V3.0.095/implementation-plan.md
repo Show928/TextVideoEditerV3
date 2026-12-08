@@ -22,3 +22,15 @@ V3.0.094で確認された、共通プロジェクトリンクのIndexedDB書き
 - 継続的なtransaction abort時は初回を含め4回で停止すること。
 - 上限到達時も保留スナップショットが残り、障害解除後の明示flushで回復できること。
 - JavaScript例外が発生しないこと。
+
+
+## 追加受け入れ試験：複数タブ同期競合
+
+- 2026-12-08、隔離Chromiumプロファイルの同一オリジン2タブで実施。
+- BroadcastChannelの同時開始合図を使い、同一projectIdの異なるプロジェクト名・素材リンクを持つ更新を5回競合させた。
+- 5回とも両タブの同期は成功し、最終project itemと素材linkに混在なし。
+- 順序を指定した後続更新で、後から確定したTab Bの値が反映された。
+- 結果：6 / 6成功、失敗0件。Run：[48049688713](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)。
+- この追加試験は同期APIの競合確認であり、フルUI E2Eや別端末間同期、DB blocked／QuotaExceededErrorを対象としない。
+- 詳細：[複数タブ同期受け入れレポート](../../../reports/V3.0.095_multitab_sync_acceptance_2026-12-08.md)。
+

@@ -8,6 +8,10 @@
 
 `.github/workflows/pages.yml` が `main` への push と workflow_dispatch でサイト全体をデプロイします。GitHub Actionsの **Deploy browser acceptance test to GitHub Pages** で実行結果を確認できます。
 
+## V3.0.091 静的検証記録
+
+[静的検証・公開記録](./reports/V3.0.091_static_validation_2026-12-08.md)：HTML 4件、静的ID 1,510件、重複0件、JavaScript 22ブロック構文エラー0件。GitHub Pages公開ワークフローも成功。新しいバックアップゲートの実ブラウザー操作は未実施。
+
 ## V3.0.091 アプリ本体の変更
 
 - V3.0.089を直接の基準にしたアプリ本体です。V3.0.090は受け入れ試験専用で、本体コードの更新版ではありません。

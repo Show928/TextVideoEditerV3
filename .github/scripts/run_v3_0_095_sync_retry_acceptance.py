@@ -179,6 +179,11 @@ def run_acceptance(playwright, app_url):
         transient = schedule_synthetic_project(page, "transient-retry")
         if not transient["scheduled"]:
             raise AssertionError("Transient sync was not scheduled")
+        initial_failure = page.evaluate("""async projectId => {
+          return await window.TextVideoEditerAssetHubOrganization.flushProjectLinkSync(projectId);
+        }""", transient["id"])
+        record("障害注入により初回同期トランザクションが失敗", initial_failure.get("ok") is False,
+               json.dumps(initial_failure, ensure_ascii=False))
         wait_for_attempts(page, 2)
         page.wait_for_timeout(500)
         transient_fault = page.evaluate("() => ({...window.__tve095AbortFault})")
@@ -197,6 +202,11 @@ def run_acceptance(playwright, app_url):
         exhausted = schedule_synthetic_project(page, "exhausted-retry")
         if not exhausted["scheduled"]:
             raise AssertionError("Persistent-failure sync was not scheduled")
+        exhausted_initial_failure = page.evaluate("""async projectId => {
+          return await window.TextVideoEditerAssetHubOrganization.flushProjectLinkSync(projectId);
+        }""", exhausted["id"])
+        record("継続障害の初回同期トランザクションが失敗", exhausted_initial_failure.get("ok") is False,
+               json.dumps(exhausted_initial_failure, ensure_ascii=False))
         wait_for_attempts(page, 4, timeout=25000)
         page.wait_for_timeout(3600)
         exhausted_fault = page.evaluate("() => ({...window.__tve095AbortFault})")

@@ -1,0 +1,44 @@
+name: V3.0.095 isolated multi-tab acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_multitab_acceptance.py"
+      - ".github/workflows/v3_0_095_multitab_acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-095-multitab-acceptance
+  cancel-in-progress: true
+
+jobs:
+  multitab-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run isolated V3.0.095 multi-tab acceptance
+        run: python .github/scripts/run_v3_0_095_multitab_acceptance.py
+      - name: Upload multi-tab acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.095-multitab-acceptance-report
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14

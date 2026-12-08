@@ -28,6 +28,8 @@ jobs:
         uses: actions/checkout@v6
       - name: Apply pending V3.0.091 app release
         run: python3 .github/scripts/apply_v3_0_091.py
+      - name: Apply pending V3.0.095 app release
+        run: python3 .github/scripts/apply_v3_0_095.py
       - name: Synchronize index.html to latest app
         run: python3 .github/scripts/sync_latest_app_to_index.py
       - name: Validate HTML and inline JavaScript

@@ -84,6 +84,12 @@ if latest_version >= (3, 0, 94):
     if missing:
         raise SystemExit("V3.0.094 editor/common links are incomplete: " + ", ".join(missing))
 
+if latest_version >= (3, 0, 95):
+    required = ["PROJECT_LINK_SYNC_MAX_RETRIES = 3", "PROJECT_LINK_SYNC_RETRY_DELAYS = [400, 1200, 3000]", "projectLinkSyncRetryTimers", "editor-common-project-links-retry-exhausted"]
+    missing = [item for item in required if item not in latest_source]
+    if missing:
+        raise SystemExit("V3.0.095 bounded sync retry is incomplete: " + ", ".join(missing))
+
 print("Validated " + str(len(files)) + " HTML files, " +
       str(total_ids) + " static IDs, " +
       str(total_scripts) + " inline JavaScript blocks.")

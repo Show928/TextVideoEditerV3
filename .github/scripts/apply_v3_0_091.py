@@ -5,6 +5,11 @@ import sys
 
 ROOT = Path.cwd()
 MARKER = ROOT / ".github/patches/v3.0.091.ready"
+NEXT_MARKER = ROOT / ".github/patches/v3.0.092.ready"
+if NEXT_MARKER.exists():
+    subprocess.run([sys.executable, ".github/scripts/apply_v3_0_092.py"], cwd=ROOT, check=True)
+    raise SystemExit(0)
+
 if not MARKER.exists():
     print("No pending V3.0.091 release patch.")
     raise SystemExit(0)

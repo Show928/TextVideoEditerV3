@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101117" id="themeColorMeta">
-<meta name="application-name" content="TextVideoEditer Ver.3.0.093">
+<meta name="application-name" content="TextVideoEditer Ver.3.0.094">
 <script>
 /* テーマは描画前に復元し、初回表示のフラッシュとボタン状態のずれを防ぐ。 */
 (function(){
@@ -76,7 +76,7 @@
 })();
 </script>
 
-<title>TextVideoEditer Ver.3.0.093</title>
+<title>TextVideoEditer Ver.3.0.094</title>
 <style>
 :root{
  color-scheme:dark;--bg:#101117;--panel:#1c1d27;--panel2:#20212c;--panel3:#272936;--stage:#171821;--border:rgba(255,255,255,.09);--line:rgba(255,255,255,.075);--text:#f0f0f7;--muted:#8e91a5;--muted2:#b8bbca;--accent:#c9ff72;--accent2:#8fe5c1;--violet:#b6a5ff;--orange:#ffb87d;--danger:#ff887f;--shadow:0 22px 60px rgba(0,0,0,.24);--header-bottom-shadow:rgba(0,0,0,.42);--page-background:radial-gradient(ellipse at 8% -3%,rgba(150,133,255,.12),transparent 30rem),radial-gradient(ellipse at 100% 18%,rgba(151,255,200,.06),transparent 28rem),var(--bg);--mode-panel-bg:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.018));--card-bg:rgba(255,255,255,.022);--accent-contrast:#171b12;--primary-ink:#15190e;--clip-main-bg:linear-gradient(110deg,#d1fa8e,#a4d96b);--clip-main-color:#172012;--accent-glider:linear-gradient(145deg,#d4ff91,#b8f16b);--accent-glider-shadow:rgba(177,242,105,.13);--accent-glider-inset:rgba(255,255,255,.65);--accent-soft:rgba(201,255,114,.1);--accent-selected-bg:rgba(201,255,114,.07);--brand-glow:rgba(201,255,114,.12);--violet-soft:rgba(182,165,255,.12);--violet-soft-strong:rgba(182,165,255,.13);--violet-line:rgba(182,165,255,.42);--orange-soft:rgba(255,184,125,.12);--clip-border:rgba(255,255,255,.15);--clip-handle-bg:rgba(255,255,255,.35);--accordion-panel-bg:linear-gradient(145deg,rgba(40,42,56,.99),rgba(19,20,29,.995));--accordion-panel-border:rgba(230,255,197,.13);--transition-zoom-bg:rgba(10,11,18,.18);--r-xl:26px;--r-lg:18px;--r-md:12px;
@@ -51599,14 +51599,34 @@ async function repairLibraryIntegrity(){if(libraryIntegrityRepairing||libraryInt
  }catch(error){toast('修復中にエラーが発生しました: '+(error?.message||String(error)));const next=await scanLibraryIntegrity();renderLibraryIntegrityReport(next)}finally{libraryIntegrityRepairing=false}
 }
 async function showLibraryUsageReport(){
- const [assets,folders,links,projects]=await Promise.all([getAssetLibraryRecords(),getLibraryFolders(),idbGetAll('projectAssetLinks'),getProjectRecords()]);
- const useMap=new Map(),projectNames=new Map(projects.map(p=>[p.id,p.name||'名称未設定プロジェクト'])),projectSets=new Map();
- for(const link of links){useMap.set(link.assetId,(useMap.get(link.assetId)||0)+1);if(!projectSets.has(link.assetId))projectSets.set(link.assetId,[]);projectSets.get(link.assetId).push(projectNames.get(link.projectId)||'不明なプロジェクト')}
- const used=assets.filter(a=>(useMap.get(a.id)||0)>0),shared=assets.filter(a=>(useMap.get(a.id)||0)>1),unused=assets.filter(a=>(useMap.get(a.id)||0)===0),total=assets.reduce((n,a)=>n+(Number(a.size)||0),0);
- const typeRows=['video','audio','image'].map(type=>({type,label:type==='video'?'動画':type==='audio'?'音声':'画像',items:assets.filter(a=>a.type===type)}));
- const byFolder=new Map();for(const asset of assets){const name=folders.length?getLibraryFolderPath(asset.folderId,folders)||'未分類':asset.folderId?'フォルダー':'未分類';byFolder.set(name,(byFolder.get(name)||0)+(Number(asset.size)||0))}
+ const commonUsageTask=(async()=>{try{return await window.TextVideoEditerAssetHubOrganization.getUsageByAsset()}catch{return {active:false,byAsset:new Map()}}})();
+ const [assets,folders,legacyLinks,projects,commonUsage]=await Promise.all([getAssetLibraryRecords(),getLibraryFolders(),idbGetAll('projectAssetLinks'),getProjectRecords(),commonUsageTask]);
+ const useMap=new Map(),projectNames=new Map(projects.map(project=>[String(project.id),project.name||'名称未設定プロジェクト'])),projectSets=new Map();
+ for(const link of legacyLinks){
+  const assetId=String(link.assetId||''),projectId=String(link.projectId||'');
+  if(!assetId||!projectId)continue;
+  useMap.set(assetId,(useMap.get(assetId)||0)+1);
+  if(!projectSets.has(assetId))projectSets.set(assetId,[]);
+  projectSets.get(assetId).push(projectNames.get(projectId)||'不明なプロジェクト');
+ }
+ if(commonUsage?.active&&commonUsage.byAsset instanceof Map){
+  useMap.clear();projectSets.clear();
+  for(const [assetId,usage] of commonUsage.byAsset){
+   useMap.set(String(assetId),Number(usage?.count)||0);
+   projectSets.set(String(assetId),Array.isArray(usage?.projectNames)?usage.projectNames.slice():[]);
+  }
+ }
+ const used=assets.filter(asset=>(useMap.get(String(asset.id))||0)>0),shared=assets.filter(asset=>(useMap.get(String(asset.id))||0)>1),unused=assets.filter(asset=>(useMap.get(String(asset.id))||0)===0),total=assets.reduce((sum,asset)=>sum+(Number(asset.size)||0),0);
+ const typeRows=['video','audio','image'].map(type=>({type,label:type==='video'?'動画':type==='audio'?'音声':'画像',items:assets.filter(asset=>asset.type===type)}));
+ const byFolder=new Map();
+ for(const asset of assets){const name=folders.length?getLibraryFolderPath(asset.folderId,folders)||'未分類':asset.folderId?'フォルダー':'未分類';byFolder.set(name,(byFolder.get(name)||0)+(Number(asset.size)||0))}
  const largest=[...assets].sort((a,b)=>(Number(b.size)||0)-(Number(a.size)||0)).slice(0,10);
- const body=$('#hubLibraryUsageBody');body.innerHTML=`<div class="hub-usage-metrics"><div class="hub-usage-metric"><strong>${assets.length}</strong><span>登録素材</span></div><div class="hub-usage-metric"><strong>${formatHubBytes(total)}</strong><span>素材合計容量</span></div><div class="hub-usage-metric"><strong>${used.length}</strong><span>使用中素材</span></div><div class="hub-usage-metric"><strong>${unused.length}</strong><span>未使用素材</span></div></div><div class="hub-usage-section-title">種類別の内訳</div><table class="hub-usage-table"><thead><tr><th>種類</th><th>件数</th><th>容量</th></tr></thead><tbody>${typeRows.map(row=>`<tr><td>${row.label}</td><td>${row.items.length}</td><td>${formatHubBytes(row.items.reduce((n,a)=>n+(Number(a.size)||0),0))}</td></tr>`).join('')}</tbody></table><div class="hub-usage-section-title">共有・未使用状況</div><p class="hub-history-subtitle">複数プロジェクトで共有：${shared.length}件 ／ 未使用：${unused.length}件 ／ プロジェクト数：${projects.length}件</p><div class="hub-usage-section-title">容量の大きい素材 上位10件</div>${largest.length?`<table class="hub-usage-table"><thead><tr><th>素材</th><th>使用先</th><th>容量</th></tr></thead><tbody>${largest.map(a=>`<tr><td class="hub-usage-name">${escapeHtml(a.name||'名称未設定')}</td><td>${useMap.get(a.id)||0}件</td><td>${formatHubBytes(a.size)}</td></tr>`).join('')}</tbody></table>`:'<div class="hub-usage-empty">素材はまだありません。</div>'}<div class="hub-usage-section-title">フォルダー別容量</div>${byFolder.size?`<table class="hub-usage-table"><thead><tr><th>フォルダー</th><th>容量</th></tr></thead><tbody>${[...byFolder].sort((a,b)=>b[1]-a[1]).map(([name,size])=>`<tr><td class="hub-usage-name">${escapeHtml(name)}</td><td>${formatHubBytes(size)}</td></tr>`).join('')}</tbody></table>`:'<div class="hub-usage-empty">フォルダーはありません。</div>'}`;
+ const body=$('#hubLibraryUsageBody');
+ const typeHtml=typeRows.map(row=>'<tr><td>'+row.label+'</td><td>'+row.items.length+'</td><td>'+formatHubBytes(row.items.reduce((sum,asset)=>sum+(Number(asset.size)||0),0))+'</td></tr>').join('');
+ const largestHtml=largest.map(asset=>'<tr><td class="hub-usage-name">'+escapeHtml(asset.name||'名称未設定')+'</td><td>'+escapeHtml((projectSets.get(String(asset.id))||[]).join('、')||'未使用')+'</td><td>'+formatHubBytes(asset.size)+'</td></tr>').join('');
+ const folderHtml=[...byFolder].sort((a,b)=>b[1]-a[1]).map(entry=>'<tr><td class="hub-usage-name">'+escapeHtml(entry[0])+'</td><td>'+formatHubBytes(entry[1])+'</td></tr>').join('');
+ const usageSource=commonUsage?.active?'使用先は共通リポジトリのリンク情報を表示しています。':'共通管理への初回移行前のため、従来のプロジェクト素材リンクを表示しています。';
+ body.innerHTML='<div class="hub-usage-metrics"><div class="hub-usage-metric"><strong>'+assets.length+'</strong><span>登録素材</span></div><div class="hub-usage-metric"><strong>'+formatHubBytes(total)+'</strong><span>素材合計容量</span></div><div class="hub-usage-metric"><strong>'+used.length+'</strong><span>使用中素材</span></div><div class="hub-usage-metric"><strong>'+unused.length+'</strong><span>未使用素材</span></div></div><p class="hub-history-subtitle">'+usageSource+'</p><div class="hub-usage-section-title">種類別の内訳</div><table class="hub-usage-table"><thead><tr><th>種類</th><th>件数</th><th>容量</th></tr></thead><tbody>'+typeHtml+'</tbody></table><div class="hub-usage-section-title">共有・未使用状況</div><p class="hub-history-subtitle">複数プロジェクトで共有：'+shared.length+'件 ／ 未使用：'+unused.length+'件 ／ プロジェクト数：'+projects.length+'件</p><div class="hub-usage-section-title">容量の大きい素材 上位10件</div>'+(largest.length?'<table class="hub-usage-table"><thead><tr><th>素材</th><th>使用先</th><th>容量</th></tr></thead><tbody>'+largestHtml+'</tbody></table>':'<div class="hub-usage-empty">素材はまだありません。</div>')+'<div class="hub-usage-section-title">フォルダー別容量</div>'+(byFolder.size?'<table class="hub-usage-table"><thead><tr><th>フォルダー</th><th>容量</th></tr></thead><tbody>'+folderHtml+'</tbody></table>':'<div class="hub-usage-empty">フォルダーはありません。</div>');
  $('#hubLibraryUsageModal').hidden=false;
 }
 
@@ -51903,11 +51923,21 @@ function enqueueProjectSnapshot(snapshot,revision,options={}){
 function hasPendingProjectSave(){return !!(projectEditorActive&&state.project&&(projectEditorDirty||projectSaveTimer||projectSaveInFlight||projectSavePendingCount>0))}
 async function flushCurrentProjectSave(){
  if(!projectEditorActive||!state.project)return true;
- if(!hasPendingProjectSave())return true;
+ const projectId=String(state.project.id||'');
+ const flushCommonLinks=async()=>{
+  try{
+   const result=await window.TextVideoEditerAssetHubOrganization?.flushProjectLinkSync?.(projectId);
+   if(result&&result.ok===false)try{OperationDiagnostics?.error?.('editor-common-project-links-flush',new Error(result.reason||'Common project links were not synchronized'),{projectId})}catch{}
+  }catch(error){try{OperationDiagnostics?.error?.('editor-common-project-links-flush',error,{projectId})}catch{}}
+ };
+ if(!hasPendingProjectSave()){await flushCommonLinks();return true}
  if(projectSaveTimer){clearTimeout(projectSaveTimer);projectSaveTimer=0}
  captureProjectEditorState();projectEditorDirty=true;const revision=++projectMutationRevision,snapshot=clone(state.project);
  const result=await enqueueProjectSnapshot(snapshot,revision,{historyReason:'画面を離れる前',forceHistory:true});
- if(result.ok&&result.mode==='fallback')toast('簡易保存しました。大容量素材を含む場合はバックアップをおすすめします。');
+ if(result.ok){
+  if(result.mode==='fallback')toast('簡易保存しました。大容量素材を含む場合はバックアップをおすすめします。');
+  await flushCommonLinks();
+ }
  return !!result.ok;
 }
 function scheduleProjectSave(){
@@ -52099,7 +52129,7 @@ async function exportFullApplicationBackup(options={}){
   const repo=databases.find(db=>db.name==='TextVideoEditerRepository');
   const countStore=(db,name)=>Number(db?.stores?.find(store=>store.name===name)?.recordCount)||0;
   const manifest={
-   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.093',exportedAt:new Date().toISOString(),
+   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.094',exportedAt:new Date().toISOString(),
    consistency:{activeProjectFlushed:!!(projectEditorActive&&state.project),projectSaveQueueDrained:true,projectDataEngineFlushed:true,activeProjectHistoryFlushed:!!state.project?.id},
    databases,repositoryDatabaseIncluded:!!repositoryDb,
    localStorage:{path:'local-storage/app-keys.json',entryCount:localEntries.length,prefixes:['textvideoediter.','tve.']},
@@ -52174,7 +52204,7 @@ function fullBackupCompareVersions(left,right){const a=fullBackupVersionParts(le
 async function validateFullBackupPackage(file){
  const archive=await readFullBackupZip(file),manifest=archive.manifest,entries=archive.entries,warnings=[];
  if(!manifest||manifest.format!==TVE_FULL_BACKUP_FORMAT||manifest.packageVersion!==1)throw new Error('対応していない全体バックアップ形式です');
- const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.093');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
+ const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.094');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
  if(!Number.isInteger(Date.parse(manifest.exportedAt||'')))throw new Error('書き出し日時が不正です');
  if(!Array.isArray(manifest.databases)||!manifest.databases.length)throw new Error('データベース一覧がありません');
  const databaseNames=new Set(),storePaths=new Set(),binaryRefs=new Set(),expectedEntries=new Set(['manifest.json']);let databaseRecordCount=0,binaryBytes=0,binaryCount=0,storeCount=0,unknownStoreCount=0;
@@ -53021,7 +53051,7 @@ const TextVideoEditerHubLabels = (() => {
 })();
 window.TextVideoEditerHubLabels = TextVideoEditerHubLabels;
 
-/* V3.0.093 — Common repository bridge for asset management metadata.
+/* V3.0.094 — Common repository bridge for asset management metadata.
  * Activation requires a completed phase-2 migration report. The legacy database
  * remains the physical Blob/project-data store. No Blob data is copied here.
  */
@@ -53342,7 +53372,245 @@ const TextVideoEditerAssetHubOrganization = (() => {
   const state = await loadState();
   return {active:!!state.active,assetCount:state.items.size,folderCount:state.folders.filter(row => !row.isDeleted).length,migratedAt:state.migratedAt || ''};
  }
- return Object.freeze({loadState,mergeAssets,mergeFolders,saveAssets,saveFolder,markFolderDeleted,applyFolderDelete,removeAssets,getStatus,invalidate});
+
+/* V3.0.094 — editor project-to-asset relationships in the common repository.
+ * Only completed phase-2 migrations are eligible. Legacy project documents,
+ * asset records, Blob data, autosaves and recovery records remain untouched.
+ */
+const projectItemKey = id => 'project:' + encodeURIComponent(String(id == null ? '' : id));
+const projectAssetLinkKey = (projectId, assetId) =>
+ 'link:' + encodeURIComponent(String(projectId)) + ':' + encodeURIComponent(String(assetId));
+const projectLinkSyncTimers = new Map();
+const projectLinkSyncPending = new Map();
+const projectLinkSyncRunning = new Map();
+const projectLinkSyncSignatures = new Map();
+
+function projectLinkSyncSnapshot(project) {
+ const projectId = String(project && project.id != null ? project.id : '');
+ if (!projectId) return null;
+ const assetIds = [...new Set((Array.isArray(project.assets) ? project.assets : [])
+  .map(asset => String(asset && typeof asset === 'object' ? asset.id == null ? '' : asset.id : asset == null ? '' : asset))
+  .filter(Boolean))].sort();
+ const settings = project.projectSettings && typeof project.projectSettings === 'object' ? project.projectSettings : {};
+ const elementCount = Array.isArray(project.elements) ? project.elements.length : Number(project.elementCount) || 0;
+ const snapshot = {
+  id: projectId,
+  name: String(project.name || '名称未設定プロジェクト'),
+  createdAt: project.createdAt || '',
+  projectSettings: {
+   width: Number(settings.width) || 1920,
+   height: Number(settings.height) || 1080,
+   fps: Number(settings.fps) || 30
+  },
+  elementCount,
+  assets: assetIds.map(id => ({id}))
+ };
+ const signature = JSON.stringify({
+  id: snapshot.id, name: snapshot.name, createdAt: snapshot.createdAt,
+  settings: snapshot.projectSettings, elementCount, assetIds
+ });
+ return {snapshot, signature};
+}
+
+function buildLiveProjectItem(project, previous, assetCount) {
+ const id = String(project.id), stamp = now();
+ const settings = project.projectSettings || {};
+ const oldMetadata = previous && previous.metadata && typeof previous.metadata === 'object' ? previous.metadata : {};
+ return {
+  ...(previous || {}),
+  itemId: projectItemKey(id),
+  legacyId: id,
+  itemType: 'project',
+  displayName: String(project.name || '名称未設定プロジェクト'),
+  folderId: previous && previous.folderId != null ? previous.folderId : null,
+  labelIds: previous && Array.isArray(previous.labelIds) ? previous.labelIds.slice() : [],
+  isFavorite: previous ? !!previous.isFavorite : !!(project.favorite ?? project.isFavorite),
+  createdAt: project.createdAt || previous && previous.createdAt || stamp,
+  updatedAt: stamp,
+  lastOpenedAt: previous && previous.lastOpenedAt || null,
+  sizeBytes: previous && previous.sizeBytes != null ? previous.sizeBytes : null,
+  availability: previous && previous.availability || 'unverified',
+  storageRef: previous && previous.storageRef || {
+   adapter: 'projectDocuments',
+   key: id,
+   fallbackKey: 'textvideoediter.projectDoc.' + id
+  },
+  metadata: {
+   ...oldMetadata,
+   width: Number(settings.width) || 1920,
+   height: Number(settings.height) || 1080,
+   fps: Number(settings.fps) || 30,
+   assetCount: Number(assetCount) || 0,
+   elementCount: Number(project.elementCount) || 0,
+   sourceStore: 'projects'
+  },
+  importedAt: previous && previous.importedAt || stamp,
+  sourceFingerprint: previous && previous.sourceFingerprint || 'project-editor-live-links',
+  metadataVersion: 1
+ };
+}
+
+async function syncProjectLinks(project) {
+ const prepared = projectLinkSyncSnapshot(project);
+ if (!prepared) return {ok:false,active:false,reason:'missing-project-id'};
+ const state = await loadState();
+ if (!state.active) return {ok:true,active:false,skipped:true};
+ if (!state.db) return {ok:false,active:true,reason:'repository-unavailable'};
+ const projectId = prepared.snapshot.id;
+ const projectKey = projectItemKey(projectId);
+ const assetIds = prepared.snapshot.assets.map(asset => String(asset.id));
+ const availableIds = assetIds.filter(id => state.items.has(id));
+ const availableSet = new Set(availableIds);
+ if (!state.db.objectStoreNames.contains('links') || !state.db.objectStoreNames.contains('items')) {
+  return {ok:false,active:true,reason:'repository-store-missing'};
+ }
+ const result = await new Promise(resolve => {
+  let settled = false, tx;
+  const finish = value => { if (settled) return; settled = true; resolve(value); };
+  try {
+   tx = state.db.transaction(['items','links'], 'readwrite');
+   const itemStore = tx.objectStore('items');
+   const linkStore = tx.objectStore('links');
+   if (!linkStore.indexNames.contains('byProject')) {
+    try { tx.abort(); } catch {}
+    finish({ok:false,reason:'project-link-index-missing'});
+    return;
+   }
+   const projectRequest = itemStore.get(projectKey);
+   projectRequest.onsuccess = () => {
+    const previous = projectRequest.result || null;
+    itemStore.put(buildLiveProjectItem(prepared.snapshot, previous, assetIds.length));
+   };
+   projectRequest.onerror = () => { try { tx.abort(); } catch {} };
+   const linksRequest = linkStore.index('byProject').getAll(projectKey);
+   linksRequest.onsuccess = () => {
+    const existing = Array.isArray(linksRequest.result) ? linksRequest.result : [];
+    const previousById = new Map(existing.filter(row => row && row.id != null).map(row => [String(row.id),row]));
+    const wanted = new Set();
+    const stamp = now();
+    for (const assetId of availableIds) {
+     const id = projectAssetLinkKey(projectId, assetId);
+     const previous = previousById.get(id) || {};
+     const sourceValues = Array.isArray(previous.source) ? previous.source :
+      previous.source ? [String(previous.source)] : [];
+     const legacyIds = Array.isArray(previous.legacyLinkIds) ? previous.legacyLinkIds.map(String) : [];
+     const legacyLinkId = projectId + '::' + assetId;
+     if (!legacyIds.includes(legacyLinkId)) legacyIds.push(legacyLinkId);
+     linkStore.put({
+      ...previous,
+      id,
+      projectItemId: projectKey,
+      assetItemId: 'asset:' + encodeURIComponent(assetId),
+      projectLegacyId: projectId,
+      assetLegacyId: assetId,
+      relation: 'uses',
+      validationStatus: 'confirmed',
+      source: [...new Set([...sourceValues, 'editor-project.assets'])],
+      legacyLinkIds: legacyIds,
+      createdAt: previous.createdAt || stamp,
+      updatedAt: stamp,
+      metadataVersion: 1
+     });
+     wanted.add(id);
+    }
+    const referencedIds = new Set(assetIds);
+    for (const row of existing) {
+     if (!row || row.id == null || row.relation !== 'uses') continue;
+     const id = String(row.id);
+     const legacyAssetId = row.assetLegacyId == null ? '' : String(row.assetLegacyId);
+     if (!wanted.has(id) && !referencedIds.has(legacyAssetId)) linkStore.delete(row.id);
+    }
+   };
+   linksRequest.onerror = () => { try { tx.abort(); } catch {} };
+   tx.oncomplete = () => finish({ok:true,active:true,linked:availableIds.length,missing:assetIds.length-availableIds.length});
+   tx.onerror = () => finish({ok:false,reason:'transaction-error'});
+   tx.onabort = () => finish({ok:false,reason:'transaction-aborted'});
+  } catch (error) {
+   finish({ok:false,reason:'transaction-start-failed',error:String(error && error.message || error)});
+  }
+ });
+ return {...result,active:true,missingAssetIds:assetIds.filter(id => !availableSet.has(id))};
+}
+
+function scheduleProjectLinkSync(project) {
+ const prepared = projectLinkSyncSnapshot(project);
+ if (!prepared) return false;
+ const id = prepared.snapshot.id;
+ if (projectLinkSyncSignatures.get(id) === prepared.signature && !projectLinkSyncPending.has(id)) return false;
+ projectLinkSyncPending.set(id, prepared);
+ if (projectLinkSyncTimers.has(id)) clearTimeout(projectLinkSyncTimers.get(id));
+ if (projectLinkSyncRunning.has(id)) return true;
+ const timer = setTimeout(() => {
+  projectLinkSyncTimers.delete(id);
+  void flushProjectLinkSync(id);
+ }, 1200);
+ projectLinkSyncTimers.set(id, timer);
+ return true;
+}
+
+async function flushProjectLinkSync(projectId) {
+ const id = String(projectId || '');
+ if (!id) return {ok:true,skipped:true};
+ if (projectLinkSyncTimers.has(id)) {
+  clearTimeout(projectLinkSyncTimers.get(id));
+  projectLinkSyncTimers.delete(id);
+ }
+ if (projectLinkSyncRunning.has(id)) return projectLinkSyncRunning.get(id);
+ const prepared = projectLinkSyncPending.get(id);
+ if (!prepared) return {ok:true,skipped:true};
+ projectLinkSyncPending.delete(id);
+ const task = (async () => {
+  const result = await syncProjectLinks(prepared.snapshot);
+  if (result.ok && result.active !== false) projectLinkSyncSignatures.set(id, prepared.signature);
+  else if (!result.ok && !projectLinkSyncPending.has(id)) {
+   projectLinkSyncPending.set(id, prepared);
+   try { OperationDiagnostics?.error?.('editor-common-project-links', new Error(result.reason || 'Common project links were not synchronized'), {projectId:id}); } catch {}
+  }
+  return result;
+ })();
+ projectLinkSyncRunning.set(id, task);
+ try {
+  return await task;
+ } finally {
+  if (projectLinkSyncRunning.get(id) === task) projectLinkSyncRunning.delete(id);
+  const newer = projectLinkSyncPending.get(id);
+  if (newer && newer.signature !== prepared.signature && !projectLinkSyncTimers.has(id)) {
+   const timer = setTimeout(() => {
+    projectLinkSyncTimers.delete(id);
+    void flushProjectLinkSync(id);
+   }, 250);
+   projectLinkSyncTimers.set(id, timer);
+  }
+ }
+}
+
+async function getUsageByAsset() {
+ const state = await loadState();
+ if (!state.active) return {active:false,byAsset:new Map()};
+ if (!state.db) return {active:true,byAsset:new Map(),error:'repository-unavailable'};
+ const [links,items] = await Promise.all([readAll(state.db,'links'),readAll(state.db,'items')]);
+ const projectNames = new Map(items.filter(row => row && row.itemType === 'project' && row.itemId)
+  .map(row => [String(row.itemId),String(row.displayName || '名称未設定プロジェクト')]));
+ const byAsset = new Map();
+ for (const link of links) {
+  if (!link || link.relation !== 'uses' || link.assetLegacyId == null) continue;
+  const assetId = String(link.assetLegacyId);
+  const projectId = String(link.projectLegacyId == null ? '' : link.projectLegacyId);
+  if (!assetId || !projectId) continue;
+  let usage = byAsset.get(assetId);
+  if (!usage) {
+   usage = {count:0,projectIds:[],projectNames:[]};
+   byAsset.set(assetId,usage);
+  }
+  if (usage.projectIds.includes(projectId)) continue;
+  usage.projectIds.push(projectId);
+  usage.projectNames.push(projectNames.get(String(link.projectItemId)) || '名称未設定プロジェクト');
+  usage.count = usage.projectIds.length;
+ }
+ return {active:true,byAsset};
+}
+
+ return Object.freeze({loadState,mergeAssets,mergeFolders,saveAssets,saveFolder,markFolderDeleted,applyFolderDelete,removeAssets,syncProjectLinks,scheduleProjectLinkSync,flushProjectLinkSync,getUsageByAsset,getStatus,invalidate});
 })();
 window.TextVideoEditerAssetHubOrganization = TextVideoEditerAssetHubOrganization;
 
@@ -54535,6 +54803,7 @@ function persist({baseline=false}={}){
  if(!state.project)return;
  captureProjectEditorState();
  ProjectEditorHistoryStore.schedule();
+ try{window.TextVideoEditerAssetHubOrganization?.scheduleProjectLinkSync?.(state.project)}catch(error){try{OperationDiagnostics?.error?.('editor-common-project-links-schedule',error)}catch{}}
  if(baseline){try{localStorage.setItem(APP_KEY,JSON.stringify(state.project))}catch{}clearAppRecoveryMarker(state.project.id,projectSnapshotSignature(state.project));setProjectSaveStatus('保存済み','saved');return}
  // The normal edit path keeps only a tiny recovery marker in synchronous storage.
  // The full document is serialized once by the debounced IndexedDB save, not repeatedly per mutation.
@@ -71877,7 +72146,7 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
    const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});
    if(!pkg?.archive||!(pkg.archive instanceof Blob))throw new Error('完全バックアップを作成できませんでした。プロジェクト保存状態と保存領域を確認してください。');
    const verified=await validateFullBackupPackage(pkg.archive);
-   if(verified?.manifest?.appVersion!=='3.0.093')throw new Error('バックアップのアプリバージョンが一致しません。');
+   if(verified?.manifest?.appVersion!=='3.0.094')throw new Error('バックアップのアプリバージョンが一致しません。');
    if(!verified.manifest.databases.some(database=>database.name==='TextVideoEditerAssets'))throw new Error('メインデータベースを含まないバックアップは利用できません。');
    const after=await TextVideoEditerRepositoryMigration.prepare();
    if(after.blocked||after.sourceFingerprint!==before.sourceFingerprint){
@@ -72245,5 +72514,5 @@ html[data-app-motion="off"] .hub-library-tools-chevron{transition:none!important
 <!-- V3.0.086: Add read-only whole-app backup validation, archive integrity checks and restore preview. -->
 <!-- V3.0.087: Add schema-locked full restore, separate IndexedDB recovery journal, pre-restore snapshot and startup rollback. -->
 <!-- V3.0.089: Hold a shared runtime lock in every active app tab; refuse restore unless an exclusive lock is immediately available. -->
-<!-- V3.0.093: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
+<!-- V3.0.094: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
 <!-- V3.0.083: Replace folder prompt/confirm interactions with a shared in-app dialog; add library location breadcrumbs and collapse folder/bulk operations under File Operations. -->

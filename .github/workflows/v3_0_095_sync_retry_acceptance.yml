@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_sync_retry_acceptance.py"
+      - ".github/workflows/v3_0_095_sync_retry_acceptance.yml"
   workflow_dispatch:
 
 permissions:

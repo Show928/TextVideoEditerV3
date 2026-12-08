@@ -56,4 +56,19 @@ if main.exists():
     if "tveRepositoryBackupBtn" not in main_text or "validateFullBackupPackage(pkg.archive)" not in main_text:
         raise SystemExit("V3.0.091 migration backup gate is incomplete.")
 
+
+# The public root page is always the newest versioned app file.
+app_candidates = []
+for path in ROOT.glob("TextVideoEditer_Ver.*.html"):
+    candidate = path.read_text(encoding="utf-8")
+    version_match = re.search(r"TextVideoEditer Ver\\.(\\d+(?:\\.\\d+){1,3})", candidate[:20000], re.IGNORECASE)
+    if version_match:
+        version = tuple(int(part) for part in version_match.group(1).split("."))
+        app_candidates.append((version, path, candidate))
+if app_candidates:
+    latest_version, latest_path, latest_source = max(app_candidates, key=lambda row: row[0])
+    index_path = ROOT / "index.html"
+    if not index_path.exists() or index_path.read_text(encoding="utf-8") != latest_source:
+        raise SystemExit("index.html does not exactly match latest app: " + latest_path.name)
+
 print("Validated " + str(len(files)) + " HTML files, " + str(total_ids) + " static IDs, " + str(total_scripts) + " inline JavaScript blocks.")

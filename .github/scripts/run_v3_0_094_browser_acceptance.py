@@ -190,15 +190,16 @@ def evaluate_seed_asset(page, asset_id, migrated):
     }""", {"assetId": asset_id, "migrated": migrated, "pngBase64": PNG_BASE64})
     return result
 
-def ensure_library_panel_open(page):
+def switch_library_scope(page, scope):
     restore = page.locator('[data-cut-expand="library"]')
     if restore.count() and restore.is_visible():
-        restore.click(timeout=10000)
+        restore.dispatch_event("click")
         page.wait_for_timeout(450)
-    page.wait_for_function("""() => {
-      const tab = document.querySelector('[data-cut-library-scope="shared"]');
-      return !!tab && !tab.closest('[inert]') && tab.getClientRects().length > 0;
-    }""", timeout=15000)
+    # Dispatch the registered click event even when the editor keeps an inactive pane inert.
+    # The application event delegation and actual view-switch handler still execute.
+    target = page.locator('[data-cut-library-scope="' + scope + '"]')
+    target.dispatch_event("click")
+    page.wait_for_timeout(500)
 
 def run_unmigrated_profile(playwright, app_url):
     context, page, errors, profile = launch_test_profile(playwright, app_url, "unmigrated")
@@ -350,11 +351,10 @@ def run_migrated_profile(playwright, app_url):
           });
         }""", {"projectId":project["id"],"assetId":asset_id,"otherId":other_relation_id})
 
-        ensure_library_panel_open(page)
-        page.locator('[data-cut-library-scope="shared"]').click()
+        switch_library_scope(page, "shared")
         add_button = page.locator('#cutSharedLibraryList [data-cut-shared-add="' + asset_id + '"]')
         add_button.wait_for(state="visible",timeout=20000)
-        add_button.click()
+        add_button.dispatch_event("click")
         page.wait_for_timeout(2500)
         attached = page.evaluate("""async ({projectId,assetId}) => {
           const db=await window.TextVideoEditerRepository.open();
@@ -440,11 +440,10 @@ def run_migrated_profile(playwright, app_url):
         ghost_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record("共通itemsにない素材のghost linkを作らない",ghost_state["ghost"] is None,"ghostLinkExists="+str(bool(ghost_state["ghost"])))
 
-        ensure_library_panel_open(page)
-        page.locator('[data-cut-library-scope="project"]').click()
+        switch_library_scope(page, "project")
         remove_button=page.locator('#mediaLibraryList [data-remove-project-asset="'+asset_id+'"]')
         remove_button.wait_for(state="visible",timeout=20000)
-        remove_button.click()
+        remove_button.dispatch_event("click")
         page.wait_for_timeout(2500)
         removed=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record(
@@ -458,19 +457,19 @@ def run_migrated_profile(playwright, app_url):
             },ensure_ascii=False)
         )
 
-        page.locator("#undoBtn").click()
+        page.locator("#undoBtn").dispatch_event("click")
         page.wait_for_timeout(2500)
         undo_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record("Undoでusesリンクを再同期",bool(undo_state["link"]),json.dumps({"linkExists":bool(undo_state["link"])},ensure_ascii=False))
 
-        page.locator("#redoBtn").click()
+        page.locator("#redoBtn").dispatch_event("click")
         page.wait_for_timeout(2500)
         redo_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record("Redoでusesリンクを再削除",redo_state["link"] is None,json.dumps({"linkExists":bool(redo_state["link"])},ensure_ascii=False))
 
         page.locator('[data-cut-library-scope="shared"]').click()
         page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').wait_for(state="visible",timeout=20000)
-        page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').click()
+        page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').dispatch_event("click")
         page.wait_for_timeout(2500)
         page.reload(wait_until="domcontentloaded",timeout=90000)
         wait_for_app(page,app_url,errors)

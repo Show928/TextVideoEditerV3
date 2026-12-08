@@ -130,7 +130,7 @@ def run_blocked_open_test(playwright, app_url):
           } catch (error) {
             return {opened: false, message: String(error && error.message || error)};
           }
-        }""", timeout=30000)
+        }""")
         record(
             "ブロック解除後にopen失敗状態をリセットし再接続できる",
             retry_result.get("opened") is True and retry_result.get("version") == 2 and

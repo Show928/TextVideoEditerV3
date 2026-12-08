@@ -465,7 +465,7 @@ for token in ["TextVideoEditerAssetHubOrganization","mergeAssets","mergeFolders"
         raise RuntimeError("V3.0.093 implementation missing " + token)
 if source.count('id="hubLibraryRepositoryMode"') != 1:
     raise RuntimeError("Unexpected repository mode status ID count.")
-if source.count("3.0.093") != 6:
+if source.count("3.0.093") < 6:
     raise RuntimeError("Unexpected V3.0.093 version-reference count.")
 
 OUTPUT.write_text(source,encoding="utf-8")

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101117" id="themeColorMeta">
-<meta name="application-name" content="TextVideoEditer Ver.3.0.092">
+<meta name="application-name" content="TextVideoEditer Ver.3.0.093">
 <script>
 /* テーマは描画前に復元し、初回表示のフラッシュとボタン状態のずれを防ぐ。 */
 (function(){
@@ -76,7 +76,7 @@
 })();
 </script>
 
-<title>TextVideoEditer Ver.3.0.092</title>
+<title>TextVideoEditer Ver.3.0.093</title>
 <style>
 :root{
  color-scheme:dark;--bg:#101117;--panel:#1c1d27;--panel2:#20212c;--panel3:#272936;--stage:#171821;--border:rgba(255,255,255,.09);--line:rgba(255,255,255,.075);--text:#f0f0f7;--muted:#8e91a5;--muted2:#b8bbca;--accent:#c9ff72;--accent2:#8fe5c1;--violet:#b6a5ff;--orange:#ffb87d;--danger:#ff887f;--shadow:0 22px 60px rgba(0,0,0,.24);--header-bottom-shadow:rgba(0,0,0,.42);--page-background:radial-gradient(ellipse at 8% -3%,rgba(150,133,255,.12),transparent 30rem),radial-gradient(ellipse at 100% 18%,rgba(151,255,200,.06),transparent 28rem),var(--bg);--mode-panel-bg:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.018));--card-bg:rgba(255,255,255,.022);--accent-contrast:#171b12;--primary-ink:#15190e;--clip-main-bg:linear-gradient(110deg,#d1fa8e,#a4d96b);--clip-main-color:#172012;--accent-glider:linear-gradient(145deg,#d4ff91,#b8f16b);--accent-glider-shadow:rgba(177,242,105,.13);--accent-glider-inset:rgba(255,255,255,.65);--accent-soft:rgba(201,255,114,.1);--accent-selected-bg:rgba(201,255,114,.07);--brand-glow:rgba(201,255,114,.12);--violet-soft:rgba(182,165,255,.12);--violet-soft-strong:rgba(182,165,255,.13);--violet-line:rgba(182,165,255,.42);--orange-soft:rgba(255,184,125,.12);--clip-border:rgba(255,255,255,.15);--clip-handle-bg:rgba(255,255,255,.35);--accordion-panel-bg:linear-gradient(145deg,rgba(40,42,56,.99),rgba(19,20,29,.995));--accordion-panel-border:rgba(230,255,197,.13);--transition-zoom-bg:rgba(10,11,18,.18);--r-xl:26px;--r-lg:18px;--r-md:12px;
@@ -3385,6 +3385,10 @@ html[data-app-motion="off"] .hub-library-search-summary-chevron{transition:none!
 .hub-asset-folder-card .hub-project-folder-open:hover{background:var(--panel2)}
 .hub-asset-folder-card .hub-project-folder-open:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
 </style>
+<style id="tve-v3093-asset-repository-bridge">
+.hub-library-repository-mode{padding:2px 0 6px;color:var(--muted);font-size:12px;line-height:1.5}
+.hub-library-repository-mode[data-mode="common"]{color:var(--text)}
+</style>
 </head>
 <body class="project-hub-open" data-app-view="hub">
 
@@ -3481,7 +3485,7 @@ html[data-app-motion="off"] .hub-library-search-summary-chevron{transition:none!
       <div class="hub-library-bulkbar" id="hubLibraryBulkbar" hidden><label class="hub-select-all"><input type="checkbox" id="hubSelectAllAssets"><span>表示中をすべて選択</span></label><span class="hub-bulk-count" id="hubBulkSelectionSummary">0件選択</span><button class="subtle-btn small" id="hubBulkLabelBtn" type="button" disabled>共通ラベル</button><select id="hubBulkFolderTarget" aria-label="移動先フォルダー"><option value="unfiled">未分類へ移動</option></select><button class="subtle-btn small" id="hubBulkMoveBtn" type="button" disabled>フォルダーへ移動</button><button class="subtle-btn small" id="hubBulkRenameBtn" type="button" disabled>名前を一括変更</button><button class="subtle-btn small" id="hubBulkAddBtn" type="button" disabled>プロジェクトへ追加</button><button class="subtle-btn small" id="hubBulkDeleteBtn" type="button" disabled>未使用素材を削除</button><button class="subtle-btn small" id="hubBulkExportBtn" type="button" disabled>選択素材を書き出し</button></div>
      </div>
     </details>
-    <div id="hubLibrarySummary" class="hub-library-summary"></div>
+    <div id="hubLibrarySummary" class="hub-library-summary"></div><div id="hubLibraryRepositoryMode" class="hub-library-repository-mode" role="status"></div>
     <div id="hubAssetGrid" class="hub-asset-grid"><div class="hub-loading">素材を読み込んでいます…</div></div>
     </div>
    </section>
@@ -51233,16 +51237,24 @@ async function removeProjectRecord(id){
  try{localStorage.removeItem('textvideoediter.projectDoc.'+id);localStorage.removeItem('textvideoediter.projectDocV2.'+id);localStorage.removeItem('textvideoediter.projectMigrationBackup.'+id);localStorage.setItem(PROJECT_INDEX_KEY,JSON.stringify(localProjectIndex().filter(x=>x.id!==id)))}catch{}
 }
 async function getLibraryFolders(){
- const rows=await idbGetAll('assetFolders');if(rows.length)return rows;
- try{const legacy=JSON.parse(localStorage.getItem(LIBRARY_FOLDERS_FALLBACK_KEY)||'[]');return Array.isArray(legacy)?legacy:[]}catch{return []}
+ const rows=await idbGetAll('assetFolders');let legacy=rows;
+ if(!legacy.length){try{const parsed=JSON.parse(localStorage.getItem(LIBRARY_FOLDERS_FALLBACK_KEY)||'[]');legacy=Array.isArray(parsed)?parsed:[]}catch{legacy=[]}}
+ try{return await window.TextVideoEditerAssetHubOrganization.mergeFolders(legacy)}catch(error){try{OperationDiagnostics?.error?.('asset-folder-common-repository-read',error)}catch{}}
+ return legacy;
 }
 async function saveLibraryFolder(folder){
- const db=await openDB();if(!db){try{const rows=await getLibraryFolders(),next=rows.filter(x=>x.id!==folder.id);next.push(folder);localStorage.setItem(LIBRARY_FOLDERS_FALLBACK_KEY,JSON.stringify(next));return true}catch{return false}}
- return new Promise(resolve=>{try{const tx=db.transaction('assetFolders','readwrite');tx.objectStore('assetFolders').put(folder);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}})
+ const db=await openDB();let saved=false;
+ if(!db){try{const rows=await getLibraryFolders(),next=rows.filter(x=>String(x.id)!==String(folder.id));next.push(folder);localStorage.setItem(LIBRARY_FOLDERS_FALLBACK_KEY,JSON.stringify(next));saved=true}catch{saved=false}}
+ else saved=await new Promise(resolve=>{try{const tx=db.transaction('assetFolders','readwrite');tx.objectStore('assetFolders').put(folder);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});
+ if(!saved)return false;
+ try{const common=await window.TextVideoEditerAssetHubOrganization.saveFolder(folder);if(!common.ok)OperationDiagnostics?.error?.('asset-folder-common-write',new Error('Common repository write failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-folder-common-write',error)}catch{}}
+ return true;
 }
 async function deleteLibraryFolderRecord(folderId){
- const db=await openDB();if(db)await new Promise(resolve=>{try{const tx=db.transaction('assetFolders','readwrite');tx.objectStore('assetFolders').delete(folderId);tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve}catch{resolve()}});
- try{const rows=await getLibraryFolders();localStorage.setItem(LIBRARY_FOLDERS_FALLBACK_KEY,JSON.stringify(rows.filter(x=>x.id!==folderId)))}catch{}
+ const db=await openDB();if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetFolders','readwrite');tx.objectStore('assetFolders').delete(folderId);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok)return false}
+ try{const rows=await getLibraryFolders();localStorage.setItem(LIBRARY_FOLDERS_FALLBACK_KEY,JSON.stringify(rows.filter(x=>String(x.id)!==String(folderId))))}catch{}
+ try{const common=await window.TextVideoEditerAssetHubOrganization.markFolderDeleted(folderId);if(!common.ok)OperationDiagnostics?.error?.('asset-folder-common-delete',new Error('Common repository tombstone failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-folder-common-delete',error)}catch{}}
+ return true;
 }
 function flattenLibraryFolders(folders){
  const byId=new Map(folders.map(f=>[f.id,{...f,parentId:folders.some(p=>p.id===f.parentId)?f.parentId:''}]));
@@ -51342,6 +51354,7 @@ async function saveAssetFingerprintPatches(patches){
  const db=await openDB();
  if(db){
   const ok=await new Promise(resolve=>{let tx;try{tx=db.transaction('assetLibrary','readwrite');const store=tx.objectStore('assetLibrary');for(const patch of unique.values()){const request=store.get(patch.id);request.onsuccess=()=>{const current=request.result;if(!current||current.fingerprint)return;store.put({...current,fingerprint:patch.fingerprint,fingerprintVersion:1,updatedAt:new Date().toISOString()})}}tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});
+  if(ok){try{const snapshot=await readAssetLibraryRowsSnapshot(),ids=new Set(unique.keys());if(snapshot.ok){const common=await window.TextVideoEditerAssetHubOrganization.saveAssets(snapshot.rows.filter(row=>ids.has(String(row.id))));if(!common.ok)OperationDiagnostics?.error?.('asset-common-fingerprint',new Error('Common repository fingerprint update failed'))}}catch(error){try{OperationDiagnostics?.error?.('asset-common-fingerprint',error)}catch{}}}
   return ok?unique.size:0;
  }
  // localStorage is only the fallback path; serialize the index once per batch.
@@ -51386,6 +51399,7 @@ async function persistAssetFolderChanges(rows){
  const all=await getAssetLibraryRecords(),updates=new Map(rows.map(row=>[row.id,row])),merged=all.map(row=>updates.get(row.id)||row);for(const row of rows)if(!all.some(old=>old.id===row.id))merged.push(row);
  const db=await openDB();if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');const store=tx.objectStore('assetLibrary');rows.forEach(row=>store.put(row));tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok)return false}
  try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(merged))}catch{return false}
+ try{const common=await window.TextVideoEditerAssetHubOrganization.saveAssets(rows);if(!common.ok)OperationDiagnostics?.error?.('asset-common-folder-move',new Error('Common repository folder move failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-folder-move',error)}catch{}}
  return true;
 }
 function updateLibraryBulkUi(visibleIds=[]){
@@ -51417,6 +51431,9 @@ async function commitAssetFolderDelete(folderId){
  const changed=moving.map(asset=>({...asset,folderId:parentId,updatedAt:now}));
  const siblings=folders.filter(row=>row.id!==folderId&&String(row.parentId||'')===parentId),usedNames=new Set(siblings.map(row=>String(row.name||'').toLocaleLowerCase()));
  const movedChildren=children.map(child=>{let name=String(child.name||'フォルダー'),base=name,n=2;while(usedNames.has(name.toLocaleLowerCase()))name=`${base} (${n++})`;usedNames.add(name.toLocaleLowerCase());return {...child,name,parentId,updatedAt:now}});
+ const bridge=window.TextVideoEditerAssetHubOrganization;
+ const common=await bridge.applyFolderDelete(folderId,parentId,changed,movedChildren);
+ if(!common.ok)throw new Error('共通管理へのフォルダー変更を保存できませんでした。元データを保持して処理を中止しました。');
  const db=await openDB();let ok=false;
  if(db){ok=await new Promise(resolve=>{try{const tx=db.transaction(['assetLibrary','assetFolders'],'readwrite'),assets=tx.objectStore('assetLibrary'),folderStore=tx.objectStore('assetFolders');changed.forEach(row=>assets.put(row));movedChildren.forEach(row=>folderStore.put(row));folderStore.delete(folderId);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}})}
  else{try{const allAssets=await getAssetLibraryRecords(),assetMap=new Map(changed.map(row=>[row.id,row])),nextAssets=allAssets.map(row=>assetMap.get(row.id)||row),nextFolders=folders.filter(row=>row.id!==folderId).map(row=>movedChildren.find(child=>child.id===row.id)||row);localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(nextAssets));localStorage.setItem(LIBRARY_FOLDERS_FALLBACK_KEY,JSON.stringify(nextFolders));ok=true}catch{ok=false}}
@@ -51428,11 +51445,11 @@ async function commitAssetFolderDelete(folderId){
 
 async function moveLibraryFolder(folderId,targetParentId){const folders=await getLibraryFolders(),folder=folders.find(f=>f.id===folderId);if(!folder)return false;const target=targetParentId&&targetParentId!=='all'&&targetParentId!=='unfiled'?targetParentId:'';if(target===folderId||target&&isFolderDescendant(target,folderId,folders)){toast('フォルダーを自分自身または配下へ移動できません');return false}if(target===String(folder.parentId||'')){toast('すでに同じ場所にあります');return false}if(folders.some(f=>f.id!==folderId&&String(f.parentId||'')===target&&f.name.toLocaleLowerCase()===folder.name.toLocaleLowerCase())){toast('移動先に同じ名前のフォルダーがあります');return false}folder.parentId=target;folder.updatedAt=new Date().toISOString();if(!await saveLibraryFolder(folder)){toast('フォルダーを移動できませんでした');return false}await refreshLibraryFolderControls();$('#hubLibraryFolderFilter').value=folderId;await renderHubLibrary();toast('フォルダーを移動しました');return true}
 async function moveLibraryAssetsToFolder(ids,targetId){const target=targetId==='unfiled'||targetId==='all'?'':targetId,valid=target&&(await getLibraryFolders()).some(f=>f.id===target)?target:'',rows=await getAssetLibraryRecords(),now=new Date().toISOString(),changed=rows.filter(a=>ids.includes(a.id)).map(a=>({...a,folderId:valid,updatedAt:now}));if(!changed.length)return false;if(!await persistAssetFolderChanges(changed)){toast('素材を移動できませんでした');return false}selectedLibraryAssetIds.clear();await renderHubLibrary();toast(`${changed.length}件の素材をフォルダーへ移動しました`);return true}
-async function bulkRenameLibraryAssets(){const ids=[...selectedLibraryAssetIds];if(!ids.length)return;const template=prompt('名前のテンプレートを入力してください。{name}=元の名前、{n}=連番、{ext}=拡張子。例：旅行_{n}_{name}','{name}_{n}');if(template===null)return;if(!template.trim()){toast('名前のテンプレートを入力してください');return}const rows=await getAssetLibraryRecords(),selected=rows.filter(a=>ids.includes(a.id)),changed=[],now=new Date().toISOString();selected.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ja'));let index=1;for(const asset of selected){const raw=String(asset.name||'素材'),dot=raw.lastIndexOf('.'),hasExt=dot>0,base=hasExt?raw.slice(0,dot):raw,ext=hasExt?raw.slice(dot):'';let next=template.replaceAll('{name}',base).replaceAll('{n}',String(index).padStart(2,'0')).replaceAll('{ext}',ext).trim();if(!template.includes('{ext}')&&ext)next+=ext;next=next.replace(/[\\/:*?"<>|]/g,'_').slice(0,180);if(!next){toast('変更後の名前が空になる素材があります');return}changed.push({...asset,name:next,updatedAt:now});index++}const duplicates=new Set();for(const a of changed){const k=`${a.folderId||''}::${a.name.toLocaleLowerCase()}`;if(duplicates.has(k)){toast('同じフォルダー内で名前が重複するため変更できません');return}duplicates.add(k)}const allKeys=new Set(rows.filter(a=>!ids.includes(a.id)).map(a=>`${a.folderId||''}::${String(a.name||'').toLocaleLowerCase()}`));if(changed.some(a=>allKeys.has(`${a.folderId||''}::${a.name.toLocaleLowerCase()}`))){toast('同じフォルダー内に同名素材があるため変更できません');return}const db=await openDB();if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');changed.forEach(a=>tx.objectStore('assetLibrary').put(a));tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok){toast('名前を保存できませんでした');return}}try{const indexRows=JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]'),map=new Map(changed.map(a=>[a.id,a]));localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(indexRows.map(a=>map.get(a.id)||a)))}catch{}selectedLibraryAssetIds.clear();await renderHubLibrary();toast(`${changed.length}件の名前を変更しました`)}
+async function bulkRenameLibraryAssets(){const ids=[...selectedLibraryAssetIds];if(!ids.length)return;const template=prompt('名前のテンプレートを入力してください。{name}=元の名前、{n}=連番、{ext}=拡張子。例：旅行_{n}_{name}','{name}_{n}');if(template===null)return;if(!template.trim()){toast('名前のテンプレートを入力してください');return}const rows=await getAssetLibraryRecords(),selected=rows.filter(a=>ids.includes(a.id)),changed=[],now=new Date().toISOString();selected.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ja'));let index=1;for(const asset of selected){const raw=String(asset.name||'素材'),dot=raw.lastIndexOf('.'),hasExt=dot>0,base=hasExt?raw.slice(0,dot):raw,ext=hasExt?raw.slice(dot):'';let next=template.replaceAll('{name}',base).replaceAll('{n}',String(index).padStart(2,'0')).replaceAll('{ext}',ext).trim();if(!template.includes('{ext}')&&ext)next+=ext;next=next.replace(/[\\/:*?"<>|]/g,'_').slice(0,180);if(!next){toast('変更後の名前が空になる素材があります');return}changed.push({...asset,name:next,updatedAt:now});index++}const duplicates=new Set();for(const a of changed){const k=`${a.folderId||''}::${a.name.toLocaleLowerCase()}`;if(duplicates.has(k)){toast('同じフォルダー内で名前が重複するため変更できません');return}duplicates.add(k)}const allKeys=new Set(rows.filter(a=>!ids.includes(a.id)).map(a=>`${a.folderId||''}::${String(a.name||'').toLocaleLowerCase()}`));if(changed.some(a=>allKeys.has(`${a.folderId||''}::${a.name.toLocaleLowerCase()}`))){toast('同じフォルダー内に同名素材があるため変更できません');return}const db=await openDB();if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');changed.forEach(a=>tx.objectStore('assetLibrary').put(a));tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok){toast('名前を保存できませんでした');return}}try{const indexRows=JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]'),map=new Map(changed.map(a=>[a.id,a]));localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(indexRows.map(a=>map.get(a.id)||a)))}catch{}try{const common=await window.TextVideoEditerAssetHubOrganization.saveAssets(changed);if(!common.ok)OperationDiagnostics?.error?.('asset-common-bulk-rename',new Error('Common repository rename failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-bulk-rename',error)}catch{}}selectedLibraryAssetIds.clear();await renderHubLibrary();toast(`${changed.length}件の名前を変更しました`)}
 
 async function bulkMoveLibraryAssets(){const ids=[...selectedLibraryAssetIds];if(!ids.length)return;return moveLibraryAssetsToFolder(ids,$('#hubBulkFolderTarget')?.value||'unfiled')}
 async function bulkAddLibraryAssetsToProject(){const projectId=$('#hubLibraryTargetProject')?.value;if(!projectId){toast('追加先のプロジェクトを選択してください');return}const ids=[...selectedLibraryAssetIds],rows=await getAssetLibraryRecords(),project=await getProjectDocument(projectId);if(!project)return;project.assets=Array.isArray(project.assets)?project.assets:[];const existing=new Set(project.assets.map(a=>String(a.id)));let added=0,missing=0;for(const id of ids){const a=rows.find(x=>String(x.id)===String(id));if(!a||existing.has(String(id)))continue;if(!await readBlob(id)){missing++;continue}project.assets.push(createProjectAssetReference(a));existing.add(String(id));added++}if(added&&!await writeProjectRecord(project)){toast('プロジェクトへ追加できませんでした');return}selectedLibraryAssetIds.clear();await renderHubLibrary();renderProjectHub();toast(`${added}件の素材をプロジェクトへ追加しました${ids.length-added?`（登録済み・データなし ${ids.length-added}件）`:''}${missing?`。実データなし ${missing}件`:''}`)}
-async function bulkDeleteUnusedLibraryAssets(){const ids=[...selectedLibraryAssetIds];if(!ids.length)return;const links=await idbGetAll('projectAssetLinks'),usage=new Map();links.forEach(x=>usage.set(x.assetId,(usage.get(x.assetId)||0)+1));const eligible=ids.filter(id=>!usage.get(id));const blocked=ids.length-eligible.length;if(!eligible.length){toast('選択した素材はすべてプロジェクトで使用中です');return}if(!confirm(`未使用の素材${eligible.length}件を削除しますか？${blocked?`\n使用中の${blocked}件は削除しません。`:''}`))return;const db=await openDB();if(!db){toast('保存データベースを開けないため削除を中止しました');return}const deleted=await new Promise(resolve=>{try{const tx=db.transaction(['assetLibrary','blobs'],'readwrite');const lib=tx.objectStore('assetLibrary'),blobs=tx.objectStore('blobs');for(const id of eligible){lib.delete(id);blobs.delete(id);blobs.delete(HUB_ASSET_THUMB_PREFIX+id)}tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!deleted){toast('削除処理に失敗しました。選択した素材は保持されています');return}for(const id of eligible){clearHubThumbCache(id);selectedLibraryAssetIds.delete(id)}const remain=(await getAssetLibraryRecords()).filter(x=>!eligible.includes(x.id));try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(remain))}catch{}await renderHubLibrary();updateHubStorageStatus();toast(`${eligible.length}件を削除しました${blocked?`（使用中 ${blocked}件は保持）`:''}`)}
+async function bulkDeleteUnusedLibraryAssets(){const ids=[...selectedLibraryAssetIds];if(!ids.length)return;const links=await idbGetAll('projectAssetLinks'),usage=new Map();links.forEach(x=>usage.set(x.assetId,(usage.get(x.assetId)||0)+1));const eligible=ids.filter(id=>!usage.get(id));const blocked=ids.length-eligible.length;if(!eligible.length){toast('選択した素材はすべてプロジェクトで使用中です');return}if(!confirm(`未使用の素材${eligible.length}件を削除しますか？${blocked?`\n使用中の${blocked}件は削除しません。`:''}`))return;const db=await openDB();if(!db){toast('保存データベースを開けないため削除を中止しました');return}const deleted=await new Promise(resolve=>{try{const tx=db.transaction(['assetLibrary','blobs'],'readwrite');const lib=tx.objectStore('assetLibrary'),blobs=tx.objectStore('blobs');for(const id of eligible){lib.delete(id);blobs.delete(id);blobs.delete(HUB_ASSET_THUMB_PREFIX+id)}tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!deleted){toast('削除処理に失敗しました。選択した素材は保持されています');return}try{const common=await window.TextVideoEditerAssetHubOrganization.removeAssets(eligible);if(!common.ok)OperationDiagnostics?.error?.('asset-common-bulk-delete',new Error('Common repository cleanup failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-bulk-delete',error)}catch{}}for(const id of eligible){clearHubThumbCache(id);selectedLibraryAssetIds.delete(id)}const remain=(await getAssetLibraryRecords()).filter(x=>!eligible.includes(x.id));try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(remain))}catch{}await renderHubLibrary();updateHubStorageStatus();toast(`${eligible.length}件を削除しました${blocked?`（使用中 ${blocked}件は保持）`:''}`)}
 async function readGenericStoreZip(file){
  if(!(file instanceof Blob)||file.size<22)throw new Error('ZIPファイルとして認識できません');
  const tailStart=Math.max(0,file.size-65557),tail=new DataView(await file.slice(tailStart).arrayBuffer());let eocd=-1;
@@ -51600,9 +51617,11 @@ function buildAssetLibraryRecord(asset,old=null,now=new Date().toISOString()){
 async function saveAssetLibraryRecord(asset){
  if(!asset?.id)return false;
  const now=new Date().toISOString(),db=await openDB(),old=await idbGet('assetLibrary',asset.id),record=buildAssetLibraryRecord(asset,old,now);
- if(db)await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');tx.objectStore('assetLibrary').put(record);tx.oncomplete=resolve;tx.onerror=resolve;tx.onabort=resolve}catch{resolve()}});
- try{const items=JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]').filter(x=>x.id!==record.id);items.push(record);localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(items))}catch{}
- return !!db;
+ let saved=false;
+ if(db)saved=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');tx.objectStore('assetLibrary').put(record);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});
+ try{const items=JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]').filter(x=>String(x.id)!==String(record.id));items.push(record);localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(items))}catch{}
+ if(saved){try{const common=await window.TextVideoEditerAssetHubOrganization.saveAssets([record]);if(!common.ok)OperationDiagnostics?.error?.('asset-common-save',new Error('Common repository write failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-save',error)}catch{}}}
+ return saved;
 }
 function assetLibraryRecordEquivalent(a,b){
  if(!a||!b)return false;
@@ -51630,6 +51649,8 @@ async function saveAssetLibraryRecordsBatch(assets,{existingRecords=null,onProgr
  if(!persisted){
   try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify([...byId.values()]));completed=updates.length;try{onProgress?.(completed,updates.length)}catch{}}
   catch(error){console.warn('Asset library batch index could not be persisted:',error)}
+ }else{
+  try{const common=await window.TextVideoEditerAssetHubOrganization.saveAssets(updates);if(!common.ok)OperationDiagnostics?.error?.('asset-common-batch-save',new Error('Common repository batch write failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-batch-save',error)}catch{}}
  }
  return completed;
 }
@@ -51668,6 +51689,7 @@ async function getAssetLibraryRecords(){
    records.push({...row,id});
   }
   assetLibraryReadStatus={ok:primary.ok||fallback.length>0,source,reason:primary.reason||''};
+  try{return await window.TextVideoEditerAssetHubOrganization.mergeAssets(records)}catch(error){try{OperationDiagnostics?.error?.('asset-common-repository-read',error)}catch{}}
   return records;
  })();
  assetLibraryRecordsReadPromise=readPromise;
@@ -51712,7 +51734,7 @@ async function removeLibraryAsset(assetId){
  try{stage7VideoDemuxManager?.clearAsset?.(assetId)}catch(error){try{OperationDiagnostics?.error?.('video-demux-clear-before-asset-delete',error)}catch{}}
  try{stage7PreviewMediaManager?.unregister?.(assetId)}catch(error){try{OperationDiagnostics?.error?.('preview-media-unregister-before-asset-delete',error)}catch{}}
  const db=await openDB();if(db)await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');tx.objectStore('assetLibrary').delete(assetId);tx.oncomplete=resolve;tx.onerror=resolve}catch{resolve()}});
- await deleteBlob(assetId);await deleteBlob(HUB_ASSET_THUMB_PREFIX+assetId);clearHubThumbCache(assetId);try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify((JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]')).filter(x=>x.id!==assetId)))}catch{}
+ await deleteBlob(assetId);await deleteBlob(HUB_ASSET_THUMB_PREFIX+assetId);clearHubThumbCache(assetId);try{const common=await window.TextVideoEditerAssetHubOrganization.removeAssets([assetId]);if(!common.ok)OperationDiagnostics?.error?.('asset-common-delete',new Error('Common repository cleanup failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-delete',error)}catch{}}try{localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify((JSON.parse(localStorage.getItem(LIBRARY_INDEX_KEY)||'[]')).filter(x=>x.id!==assetId)))}catch{}
  renderHubLibrary();return true;
 }
 function normalizeTimelineTrackLayout(value){
@@ -52077,7 +52099,7 @@ async function exportFullApplicationBackup(options={}){
   const repo=databases.find(db=>db.name==='TextVideoEditerRepository');
   const countStore=(db,name)=>Number(db?.stores?.find(store=>store.name===name)?.recordCount)||0;
   const manifest={
-   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.092',exportedAt:new Date().toISOString(),
+   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.093',exportedAt:new Date().toISOString(),
    consistency:{activeProjectFlushed:!!(projectEditorActive&&state.project),projectSaveQueueDrained:true,projectDataEngineFlushed:true,activeProjectHistoryFlushed:!!state.project?.id},
    databases,repositoryDatabaseIncluded:!!repositoryDb,
    localStorage:{path:'local-storage/app-keys.json',entryCount:localEntries.length,prefixes:['textvideoediter.','tve.']},
@@ -52152,7 +52174,7 @@ function fullBackupCompareVersions(left,right){const a=fullBackupVersionParts(le
 async function validateFullBackupPackage(file){
  const archive=await readFullBackupZip(file),manifest=archive.manifest,entries=archive.entries,warnings=[];
  if(!manifest||manifest.format!==TVE_FULL_BACKUP_FORMAT||manifest.packageVersion!==1)throw new Error('対応していない全体バックアップ形式です');
- const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.092');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
+ const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.093');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
  if(!Number.isInteger(Date.parse(manifest.exportedAt||'')))throw new Error('書き出し日時が不正です');
  if(!Array.isArray(manifest.databases)||!manifest.databases.length)throw new Error('データベース一覧がありません');
  const databaseNames=new Set(),storePaths=new Set(),binaryRefs=new Set(),expectedEntries=new Set(['manifest.json']);let databaseRecordCount=0,binaryBytes=0,binaryCount=0,storeCount=0,unknownStoreCount=0;
@@ -52555,7 +52577,7 @@ async function importProjectPackage(file){
 }
 async function renderProjectHistory(projectId){const project=await getProjectDocument(projectId);if(!project)return;$('#hubHistoryTitle').textContent=`${project.name||'プロジェクト'} — 自動保存履歴`;$('#hubHistorySubtitle').textContent='復元すると現在の編集内容が選択した時点の状態に置き換わります。';$('#hubProjectHistoryModal').dataset.projectId=projectId;const rows=await getProjectHistoryRecords(projectId),host=$('#hubHistoryList');host.innerHTML='';if(!rows.length){host.innerHTML='<div class="hub-history-empty">まだ自動保存履歴がありません。編集を続けると、変更内容が定期的に記録されます。</div>';return}rows.forEach(row=>{const el=document.createElement('div');el.className='hub-history-row';el.innerHTML=`<div class="hub-history-info"><div class="hub-history-name">${escapeHtml(row.reason||'自動保存')}</div><div class="hub-history-meta">${escapeHtml(formatHubDate(row.createdAt))} · ${(row.data?.assets||[]).length}素材 · ${(row.data?.elements||[]).length}要素 · ${escapeHtml(formatHubBytes(row.size||0))}</div></div><div class="hub-history-actions-row"><button class="subtle-btn small" type="button" data-restore-history="${escapeAttr(row.id)}">この状態に戻す</button></div>`;host.append(el)});}
 async function restoreProjectHistory(recordId){const projectId=$('#hubProjectHistoryModal').dataset.projectId,rows=await getProjectHistoryRecords(projectId),record=rows.find(x=>x.id===recordId);if(!record?.data)return;if(!confirm(`「${record.reason||'自動保存'}」の状態に復元しますか？\n現在の状態は、復元前の履歴として保存します。`))return;const current=projectEditorActive&&state.project?.id===projectId?clone(state.project):await getProjectDocument(projectId);if(current){await writeProjectHistorySnapshot(current,{reason:'復元前の状態',allowDuplicate:true});await writeProjectRecord(current)}const restored=clone(record.data);if(!await writeProjectRecord(restored)){toast('復元した状態を保存できませんでした');return}await writeProjectHistorySnapshot(restored,{reason:'履歴から復元',allowDuplicate:true});$('#hubProjectHistoryModal').hidden=true;if(projectEditorActive&&state.project?.id===projectId)await loadProjectIntoEditor(restored);else{renderProjectHub();toast('プロジェクトを履歴から復元しました')}}
-async function updateAssetLibraryMeta(assetId,patch){const db=await openDB(),records=await getAssetLibraryRecords(),old=records.find(x=>x.id===assetId);if(!old)return false;const next={...old,...patch,updatedAt:new Date().toISOString()};if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');tx.objectStore('assetLibrary').put(next);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok)return false}try{const items=records.filter(x=>x.id!==assetId);items.push(next);localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(items))}catch{}await renderHubLibrary();return true}
+async function updateAssetLibraryMeta(assetId,patch){const db=await openDB(),records=await getAssetLibraryRecords(),old=records.find(x=>x.id===assetId);if(!old)return false;const next={...old,...patch,updatedAt:new Date().toISOString()};if(db){const ok=await new Promise(resolve=>{try{const tx=db.transaction('assetLibrary','readwrite');tx.objectStore('assetLibrary').put(next);tx.oncomplete=()=>resolve(true);tx.onerror=()=>resolve(false);tx.onabort=()=>resolve(false)}catch{resolve(false)}});if(!ok)return false}try{const items=records.filter(x=>x.id!==assetId);items.push(next);localStorage.setItem(LIBRARY_INDEX_KEY,JSON.stringify(items))}catch{}try{const common=await window.TextVideoEditerAssetHubOrganization.saveAssets([next]);if(!common.ok)OperationDiagnostics?.error?.('asset-common-meta-update',new Error('Common repository update failed'))}catch(error){try{OperationDiagnostics?.error?.('asset-common-meta-update',error)}catch{}}await renderHubLibrary();return true}
 async function toggleAssetFavorite(assetId){const rows=await getAssetLibraryRecords(),asset=rows.find(x=>x.id===assetId);if(!asset)return;await updateAssetLibraryMeta(assetId,{favorite:!asset.favorite})}
 async function editAssetTags(assetId){const rows=await getAssetLibraryRecords(),asset=rows.find(x=>x.id===assetId);if(!asset)return;const value=prompt('タグをカンマ区切りで入力してください',Array.isArray(asset.tags)?asset.tags.join(', '):'');if(value===null)return;const tags=[...new Set(value.split(/[,、]/).map(x=>x.trim()).filter(Boolean))].slice(0,20);await updateAssetLibraryMeta(assetId,{tags})}
 const projectThumbnailBackfillIds=new Set();
@@ -52998,6 +53020,332 @@ const TextVideoEditerHubLabels = (() => {
  return Object.freeze({ load, create, update, remove, apply, itemKey, normalize });
 })();
 window.TextVideoEditerHubLabels = TextVideoEditerHubLabels;
+
+/* V3.0.093 — Common repository bridge for asset management metadata.
+ * Activation requires a completed phase-2 migration report. The legacy database
+ * remains the physical Blob/project-data store. No Blob data is copied here.
+ */
+const TextVideoEditerAssetHubOrganization = (() => {
+ 'use strict';
+ const DB_FLAG = 'textvideoediter.repository.initialized.v1';
+ const itemId = id => 'asset:' + encodeURIComponent(String(id == null ? '' : id));
+ const folderId = id => 'folder:' + encodeURIComponent('assetFolder:' + String(id == null ? '' : id));
+ const now = () => new Date().toISOString();
+ const normalize = value => String(value || '').normalize('NFKC').replace(/\s+/g,' ').trim().toLocaleLowerCase('ja-JP');
+ let cachedState = null, cachedAt = 0, statePromise = null;
+
+ function isAssetFolder(row) {
+  const id = String(row && row.id || '');
+  return !!row && (row.folderKind === 'asset' || row.source === 'assetFolders' || id.startsWith('folder:assetFolder%3A'));
+ }
+ function readAll(db, name) {
+  return new Promise((resolve, reject) => {
+   let rows = [];
+   try {
+    const tx = db.transaction(name, 'readonly'), request = tx.objectStore(name).getAll();
+    request.onsuccess = () => { rows = Array.isArray(request.result) ? request.result : []; };
+    request.onerror = () => reject(request.error || new Error(name + 'を読み取れません。'));
+    tx.oncomplete = () => resolve(rows);
+    tx.onerror = () => reject(tx.error || new Error(name + 'の読み取りに失敗しました。'));
+    tx.onabort = () => reject(tx.error || new Error(name + 'の読み取りが中断されました。'));
+   } catch (error) { reject(error); }
+  });
+ }
+ async function repositoryMayExist() {
+  let known = false;
+  try { known = localStorage.getItem(DB_FLAG) === '1'; } catch {}
+  if (!known && typeof indexedDB !== 'undefined' && typeof indexedDB.databases === 'function') {
+   try {
+    const rows = await indexedDB.databases();
+    known = rows.some(row => row && row.name === 'TextVideoEditerRepository');
+   } catch {}
+  }
+  return known;
+ }
+ async function loadState(force = false) {
+  if (!force && cachedState && Date.now() - cachedAt < 650) return cachedState;
+  if (!force && statePromise) return statePromise;
+  statePromise = (async () => {
+   const api = window.TextVideoEditerRepository;
+   if (!api || typeof api.open !== 'function' || !(await repositoryMayExist())) {
+    return {active:false,db:null,items:new Map(),folders:[],folderByLegacy:new Map(),labels:new Map(),migratedAt:''};
+   }
+   const db = await api.open();
+   const runs = await readAll(db, 'migrationRuns');
+   const completed = runs.filter(row =>
+    row && row.kind === 'metadata-migration' && row.phase === 'phase2' && row.status === 'completed'
+   );
+   if (!completed.length) {
+    return {active:false,db,items:new Map(),folders:[],folderByLegacy:new Map(),labels:new Map(),migratedAt:''};
+   }
+   const [itemRows,allFolders,labelRows] = await Promise.all([
+    readAll(db,'items'), readAll(db,'folders'), readAll(db,'labels')
+   ]);
+   const items = new Map(itemRows.filter(row =>
+    row && row.legacyId != null && row.storageRef && row.storageRef.adapter === 'assetLibrary'
+   ).map(row => [String(row.legacyId),row]));
+   const folders = allFolders.filter(isAssetFolder);
+   const folderByLegacy = new Map(folders.filter(row => row.legacyId != null && !row.isDeleted)
+    .map(row => [String(row.legacyId),row]));
+   const labels = new Map(labelRows.filter(row => row && row.id).map(row => [String(row.id),row]));
+   const migratedAt = completed.map(row => row.completedAt || row.startedAt || '').sort().pop() || '';
+   return {active:true,db,items,folders,folderByLegacy,labels,migratedAt};
+  })();
+  try {
+   cachedState = await statePromise;
+   cachedAt = Date.now();
+   return cachedState;
+  } finally { statePromise = null; }
+ }
+ function invalidate() { cachedState = null; cachedAt = 0; statePromise = null; }
+ function commonFolderLegacyId(state, commonId) {
+  if (!commonId) return '';
+  const row = state.folders.find(folder => String(folder.id) === String(commonId) && !folder.isDeleted);
+  return row && row.legacyId != null ? String(row.legacyId) : '';
+ }
+ async function mergeAssets(legacyRows) {
+  const rows = Array.isArray(legacyRows) ? legacyRows : [];
+  const state = await loadState();
+  if (!state.active) return rows;
+  return rows.map(row => {
+   const item = state.items.get(String(row.id));
+   if (!item) return row;
+   const commonTime = Date.parse(item.updatedAt || item.importedAt || '') || 0;
+   const legacyTime = Date.parse(row.updatedAt || row.addedAt || '') || 0;
+   if (legacyTime > commonTime) return row;
+   const meta = item.metadata && typeof item.metadata === 'object' ? item.metadata : {};
+   const commonFolderId = item.folderId == null ? '' : commonFolderLegacyId(state,item.folderId);
+   const folderValue = item.folderId ? commonFolderId : String(meta.legacyFolderId || '');
+   return {
+    ...row,
+    name:String(item.displayName || row.name || '名称未設定素材'),
+    type:['video','audio','image'].includes(item.itemType) ? item.itemType : row.type,
+    favorite:!!item.isFavorite,
+    folderId:folderValue,
+    updatedAt:item.updatedAt || row.updatedAt,
+    addedAt:item.createdAt || row.addedAt,
+    size:item.sizeBytes == null ? row.size : Number(item.sizeBytes) || 0,
+    mimeType:meta.mimeType == null ? row.mimeType : String(meta.mimeType || ''),
+    duration:meta.duration == null ? row.duration : Number(meta.duration) || null,
+    width:meta.width == null ? row.width : Number(meta.width) || 0,
+    height:meta.height == null ? row.height : Number(meta.height) || 0,
+    waveform:Array.isArray(meta.waveform) ? meta.waveform : row.waveform,
+    fingerprint:meta.fingerprint == null ? row.fingerprint : String(meta.fingerprint || ''),
+    fingerprintVersion:meta.fingerprintVersion == null ? row.fingerprintVersion : Number(meta.fingerprintVersion) || 0,
+    duplicateOf:meta.duplicateOf == null ? row.duplicateOf : String(meta.duplicateOf || ''),
+    tags:Array.isArray(meta.legacyTags) ? meta.legacyTags : row.tags
+   };
+  });
+ }
+ async function mergeFolders(legacyRows) {
+  const legacy = Array.isArray(legacyRows) ? legacyRows : [];
+  const state = await loadState();
+  if (!state.active) return legacy;
+  const output = [], legacyById = new Map(legacy.map(row => [String(row.id),row]));
+  const commonIds = new Set(), tombstones = new Map();
+  for (const row of state.folders) {
+   if (row.legacyId == null) continue;
+   const id = String(row.legacyId);
+   if (row.isDeleted) {
+    tombstones.set(id,Date.parse(row.deletedAt || row.updatedAt || '') || 0);
+    continue;
+   }
+   commonIds.add(id);
+   const old = legacyById.get(id);
+   const commonTime = Date.parse(row.updatedAt || '') || 0;
+   const legacyTime = Date.parse(old && old.updatedAt || '') || 0;
+   if (old && legacyTime > commonTime) { output.push(old); continue; }
+   const parentLegacy = row.parentId ? commonFolderLegacyId(state,row.parentId) : '';
+   const meta = row.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+   output.push({
+    ...(old || {}), id,
+    name:String(row.name || old && old.name || 'フォルダー'),
+    parentId:parentLegacy || String(meta.legacyParentId || ''),
+    createdAt:row.createdAt || old && old.createdAt || now(),
+    updatedAt:row.updatedAt || old && old.updatedAt || now()
+   });
+  }
+  for (const old of legacy) {
+   const id = String(old.id);
+   if (commonIds.has(id)) continue;
+   const deletedAt = tombstones.get(id) || 0;
+   const legacyTime = Date.parse(old.updatedAt || '') || 0;
+   if (deletedAt && deletedAt >= legacyTime) continue;
+   if (!output.some(row => String(row.id) === id)) output.push(old);
+  }
+  return output;
+ }
+ function buildAssetItem(asset, previous, state) {
+  const id = String(asset.id), stamp = now(), legacyFolderId = String(asset.folderId || '');
+  const folder = legacyFolderId ? state.folderByLegacy.get(legacyFolderId) : null;
+  const mediaType = ['video','audio','image'].includes(asset.type) ? asset.type : 'other';
+  const oldMeta = previous && previous.metadata && typeof previous.metadata === 'object' ? previous.metadata : {};
+  let labelIds = previous && Array.isArray(previous.labelIds) ? previous.labelIds.slice() : [];
+  if (!previous && Array.isArray(asset.tags)) {
+   const labelsByName = new Map([...state.labels.values()].map(label => [normalize(label.name),String(label.id)]));
+   labelIds = [...new Set(asset.tags.map(tag => labelsByName.get(normalize(tag))).filter(Boolean))];
+  }
+  return {
+   ...(previous || {}),
+   itemId:itemId(id),legacyId:id,itemType:mediaType,
+   displayName:String(asset.name || '名称未設定素材'),
+   folderId:folder ? String(folder.id) : null,
+   labelIds,isFavorite:!!asset.favorite,
+   createdAt:asset.addedAt || previous && previous.createdAt || stamp,
+   updatedAt:asset.updatedAt || stamp,
+   lastOpenedAt:previous && previous.lastOpenedAt || null,
+   sizeBytes:Number(asset.size) || 0,
+   availability:previous && previous.availability || 'unverified',
+   storageRef:{adapter:'assetLibrary',key:id,blobKey:id,thumbnailKey:'__tved_asset_preview__:'+id},
+   metadata:{
+    ...oldMeta,
+    mimeType:String(asset.mimeType || ''),
+    duration:Number(asset.duration) || 0,
+    width:Number(asset.width) || 0,
+    height:Number(asset.height) || 0,
+    waveform:Array.isArray(asset.waveform) ? asset.waveform : null,
+    fingerprint:String(asset.fingerprint || ''),
+    fingerprintVersion:Number(asset.fingerprintVersion) || 0,
+    duplicateOf:String(asset.duplicateOf || ''),
+    legacyFolderId,
+    legacyTags:Array.isArray(asset.tags) ? asset.tags.slice() : [],
+    sourceStore:'assetLibrary'
+   },
+   importedAt:previous && previous.importedAt || stamp,
+   sourceFingerprint:previous && previous.sourceFingerprint || 'asset-hub-user-metadata',
+   metadataVersion:1
+  };
+ }
+ async function saveAssets(assets) {
+  const state = await loadState();
+  if (!state.active) return {ok:true,active:false};
+  if (!state.db) return {ok:false,active:true};
+  const rows = [...new Map((assets || []).filter(row => row && row.id != null)
+   .map(row => [String(row.id),row])).values()];
+  if (!rows.length) return {ok:true,active:true};
+  const ok = await new Promise(resolve => {
+   let tx;
+   try {
+    tx = state.db.transaction('items','readwrite');
+    const store = tx.objectStore('items');
+    for (const asset of rows) {
+     const request = store.get(itemId(asset.id));
+     request.onsuccess = () => store.put(buildAssetItem(asset,request.result || null,state));
+     request.onerror = () => { try { tx.abort(); } catch {} };
+    }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+    tx.onabort = () => resolve(false);
+   } catch { resolve(false); }
+  });
+  if (ok) invalidate();
+  return {ok,active:true};
+ }
+ async function saveFolder(folder) {
+  const state = await loadState();
+  if (!state.active) return {ok:true,active:false};
+  if (!state.db || !folder || folder.id == null) return {ok:false,active:true};
+  const legacyId = String(folder.id),parentLegacy = String(folder.parentId || '');
+  const parent = parentLegacy ? state.folderByLegacy.get(parentLegacy) : null;
+  if (parentLegacy && !parent) return {ok:false,active:true};
+  const commonId = folderId(legacyId), stamp = now();
+  return await new Promise(resolve => {
+   let tx;
+   try {
+    tx = state.db.transaction('folders','readwrite');
+    const store = tx.objectStore('folders'), request = store.get(commonId);
+    request.onsuccess = () => {
+     const previous = request.result || {};
+     store.put({
+      ...previous,id:commonId,legacyId,folderKind:'asset',source:'assetFolders',
+      name:String(folder.name || 'フォルダー'),
+      parentId:parent ? String(parent.id) : '',
+      createdAt:folder.createdAt || previous.createdAt || stamp,
+      updatedAt:folder.updatedAt || stamp,
+      metadata:{...(previous.metadata || {}),legacyParentId:parentLegacy},
+      isDeleted:false,deletedAt:null,metadataVersion:1
+     });
+    };
+    request.onerror = () => { try { tx.abort(); } catch {} };
+    tx.oncomplete = () => resolve({ok:true,active:true});
+    tx.onerror = () => resolve({ok:false,active:true});
+    tx.onabort = () => resolve({ok:false,active:true});
+   } catch { resolve({ok:false,active:true}); }
+  }).then(result => { if (result.ok) invalidate(); return result; });
+ }
+ async function applyFolderDelete(legacyId,parentLegacy,assets,children) {
+  const state = await loadState();
+  if (!state.active) return {ok:true,active:false};
+  if (!state.db) return {ok:false,active:true};
+  const parent = parentLegacy ? state.folderByLegacy.get(String(parentLegacy)) : null;
+  if (parentLegacy && !parent) return {ok:false,active:true};
+  const stamp = now(), targetId = folderId(legacyId);
+  const ok = await new Promise(resolve => {
+   let tx;
+   try {
+    tx = state.db.transaction(['items','folders'],'readwrite');
+    const items = tx.objectStore('items'),folders = tx.objectStore('folders');
+    for (const asset of assets || []) {
+     const request = items.get(itemId(asset.id));
+     request.onsuccess = () => { items.put(buildAssetItem(asset,request.result || null,state)); };
+     request.onerror = () => { try { tx.abort(); } catch {} };
+    }
+    for (const child of children || []) {
+     const request = folders.get(folderId(child.id));
+     request.onsuccess = () => {
+      const previous = request.result;
+      if (!previous) { try { tx.abort(); } catch {} return; }
+      folders.put({...previous,name:String(child.name || previous.name),parentId:parent ? String(parent.id) : '',updatedAt:stamp,metadata:{...(previous.metadata || {}),legacyParentId:String(parentLegacy || '')}});
+     };
+     request.onerror = () => { try { tx.abort(); } catch {} };
+    }
+    const request = folders.get(targetId);
+    request.onsuccess = () => {
+     const previous = request.result || state.folderByLegacy.get(String(legacyId)) || {id:targetId,legacyId:String(legacyId),folderKind:'asset',source:'assetFolders',name:'削除済みフォルダー'};
+     folders.put({...previous,isDeleted:true,deletedAt:stamp,updatedAt:stamp});
+    };
+    request.onerror = () => { try { tx.abort(); } catch {} };
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+    tx.onabort = () => resolve(false);
+   } catch { resolve(false); }
+  });
+  if (ok) invalidate();
+  return {ok,active:true};
+ }
+ async function markFolderDeleted(legacyId) { return applyFolderDelete(legacyId,'',[],[]); }
+ async function removeAssets(ids) {
+  const state = await loadState();
+  if (!state.active) return {ok:true,active:false};
+  if (!state.db) return {ok:false,active:true};
+  const values = [...new Set((ids || []).map(String).filter(Boolean))];
+  const ok = await new Promise(resolve => {
+   let tx;
+   try {
+    tx = state.db.transaction(['items','links'],'readwrite');
+    const items = tx.objectStore('items'),links = tx.objectStore('links');
+    for (const id of values) {
+     items.delete(itemId(id));
+     const request = links.index('byAsset').getAll(itemId(id));
+     request.onsuccess = () => { for (const row of request.result || []) links.delete(row.id); };
+     request.onerror = () => { try { tx.abort(); } catch {} };
+    }
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => resolve(false);
+    tx.onabort = () => resolve(false);
+   } catch { resolve(false); }
+  });
+  if (ok) invalidate();
+  return {ok,active:true};
+ }
+ async function getStatus() {
+  const state = await loadState();
+  return {active:!!state.active,assetCount:state.items.size,folderCount:state.folders.filter(row => !row.isDeleted).length,migratedAt:state.migratedAt || ''};
+ }
+ return Object.freeze({loadState,mergeAssets,mergeFolders,saveAssets,saveFolder,markFolderDeleted,applyFolderDelete,removeAssets,getStatus,invalidate});
+})();
+window.TextVideoEditerAssetHubOrganization = TextVideoEditerAssetHubOrganization;
+
 let activeHubLabelTargets = [];
 let hubLabelManagerReturnFocus = null;
 
@@ -53313,6 +53661,7 @@ async function renderHubLibrary(){
   const rows=await getAssetLibraryRecords(),folders=await getLibraryFolders();
   let labelState={labels:[],items:new Map(),available:false};
   try{labelState=await TextVideoEditerHubLabels.load()}catch(error){try{OperationDiagnostics?.error?.('hub-library-label-load',error)}catch{}}
+  try{const mode=await TextVideoEditerAssetHubOrganization.getStatus(),node=$('#hubLibraryRepositoryMode');if(node){node.dataset.mode=mode.active?'common':'legacy';node.textContent=mode.active?'共通管理：移行済み — 素材の管理情報を共通リポジトリと同期中。素材ファイル本体は従来DBに保存します。':'共通管理：未移行 — 従来の保存方式で動作中です。共通管理は完全バックアップ検証・端末保存確認後の初回移行で有効になります。';}}catch{}
   if(renderRun!==hubLibraryRenderRun)return false;
   const labelById=new Map((labelState.labels||[]).map(label=>[label.id,label]));
   refreshHubSharedLabelSelect($('#hubLibraryLabelFilter'),labelState.labels,'すべてのラベル');
@@ -71437,6 +71786,8 @@ const TextVideoRepositoryMetadataMigration = (() => {
    tx.onerror=()=>reject(tx.error||new Error('共通管理への登録に失敗しました。変更はトランザクション単位で取り消されました。'));
    tx.onabort=()=>reject(tx.error||new Error('共通管理への登録が中断されました。部分登録はありません。'));
   });
+  try{localStorage.setItem('textvideoediter.repository.initialized.v1','1')}catch{}
+  try{window.TextVideoEditerAssetHubOrganization?.invalidate?.()}catch{}
   return {report,inserted,issues:built.issues,counts:{items:inserted.items.length,folders:inserted.folders.length,labels:inserted.labels.length,links:inserted.links.length},sourceCounts:snapshot.counts};
  }
  return Object.freeze({prepare,commit});
@@ -71526,7 +71877,7 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
    const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});
    if(!pkg?.archive||!(pkg.archive instanceof Blob))throw new Error('完全バックアップを作成できませんでした。プロジェクト保存状態と保存領域を確認してください。');
    const verified=await validateFullBackupPackage(pkg.archive);
-   if(verified?.manifest?.appVersion!=='3.0.092')throw new Error('バックアップのアプリバージョンが一致しません。');
+   if(verified?.manifest?.appVersion!=='3.0.093')throw new Error('バックアップのアプリバージョンが一致しません。');
    if(!verified.manifest.databases.some(database=>database.name==='TextVideoEditerAssets'))throw new Error('メインデータベースを含まないバックアップは利用できません。');
    const after=await TextVideoEditerRepositoryMigration.prepare();
    if(after.blocked||after.sourceFingerprint!==before.sourceFingerprint){
@@ -71894,5 +72245,5 @@ html[data-app-motion="off"] .hub-library-tools-chevron{transition:none!important
 <!-- V3.0.086: Add read-only whole-app backup validation, archive integrity checks and restore preview. -->
 <!-- V3.0.087: Add schema-locked full restore, separate IndexedDB recovery journal, pre-restore snapshot and startup rollback. -->
 <!-- V3.0.089: Hold a shared runtime lock in every active app tab; refuse restore unless an exclusive lock is immediately available. -->
-<!-- V3.0.092: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
+<!-- V3.0.093: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
 <!-- V3.0.083: Replace folder prompt/confirm interactions with a shared in-app dialog; add library location breadcrumbs and collapse folder/bulk operations under File Operations. -->

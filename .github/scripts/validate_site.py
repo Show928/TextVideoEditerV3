@@ -5,9 +5,9 @@ import sys
 
 ROOT = Path.cwd()
 HTML_RE = re.compile(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", re.IGNORECASE)
-ID_RE = re.compile(r"""\\bid\\s*=\\s*(['"])(.*?)\\1""", re.IGNORECASE)
-TYPE_RE = re.compile(r"""\\btype\\s*=\\s*(['"])(.*?)\\1""", re.IGNORECASE)
-SRC_RE = re.compile(r"""\\bsrc\\s*=""", re.IGNORECASE)
+ID_RE = re.compile(r"""\bid\s*=\s*(['"])(.*?)\1""", re.IGNORECASE)
+TYPE_RE = re.compile(r"""\btype\s*=\s*(['"])(.*?)\1""", re.IGNORECASE)
+SRC_RE = re.compile(r"""\bsrc\s*=""", re.IGNORECASE)
 
 files = sorted(p for p in ROOT.rglob("*.html") if ".git" not in p.parts)
 total_scripts = 0

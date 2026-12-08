@@ -190,6 +190,16 @@ def evaluate_seed_asset(page, asset_id, migrated):
     }""", {"assetId": asset_id, "migrated": migrated, "pngBase64": PNG_BASE64})
     return result
 
+def ensure_library_panel_open(page):
+    restore = page.locator('[data-cut-expand="library"]')
+    if restore.count() and restore.is_visible():
+        restore.click(timeout=10000)
+        page.wait_for_timeout(450)
+    page.wait_for_function("""() => {
+      const tab = document.querySelector('[data-cut-library-scope="shared"]');
+      return !!tab && !tab.closest('[inert]') && tab.getClientRects().length > 0;
+    }""", timeout=15000)
+
 def run_unmigrated_profile(playwright, app_url):
     context, page, errors, profile = launch_test_profile(playwright, app_url, "unmigrated")
     asset_id = "v3094_unmigrated_" + uuid.uuid4().hex
@@ -340,6 +350,7 @@ def run_migrated_profile(playwright, app_url):
           });
         }""", {"projectId":project["id"],"assetId":asset_id,"otherId":other_relation_id})
 
+        ensure_library_panel_open(page)
         page.locator('[data-cut-library-scope="shared"]').click()
         add_button = page.locator('#cutSharedLibraryList [data-cut-shared-add="' + asset_id + '"]')
         add_button.wait_for(state="visible",timeout=20000)
@@ -429,6 +440,7 @@ def run_migrated_profile(playwright, app_url):
         ghost_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record("共通itemsにない素材のghost linkを作らない",ghost_state["ghost"] is None,"ghostLinkExists="+str(bool(ghost_state["ghost"])))
 
+        ensure_library_panel_open(page)
         page.locator('[data-cut-library-scope="project"]').click()
         remove_button=page.locator('#mediaLibraryList [data-remove-project-asset="'+asset_id+'"]')
         remove_button.wait_for(state="visible",timeout=20000)

@@ -106,7 +106,7 @@ def run_blocked_open_test(playwright, app_url):
           } catch (error) {
             return {resolved: false, name: error && error.name || '', message: String(error && error.message || error), elapsedMs: performance.now() - started};
           }
-        }""", timeout=30000)
+        }""")
         blocked_message_ok = (
             not blocked_result["resolved"] and
             "別タブで使用中" in blocked_result["message"] and

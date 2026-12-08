@@ -184,8 +184,7 @@ def run_quota_test(playwright, app_url):
             raise RuntimeError("Could not write small test baseline before quota restriction")
 
         cdp = context.new_cdp_session(page)
-        cdp.send("Storage.enable")
-        cdp.send("Storage.setQuotaForOrigin", {"origin": page.url.split("/").pop(0) if False else page.evaluate("() => location.origin"), "quotaSize": 1024 * 1024})
+        cdp.send("Storage.setQuotaForOrigin", {"origin": page.evaluate("() => location.origin"), "quotaSize": 1024 * 1024})
         estimate = page.evaluate("async () => await navigator.storage.estimate()")
         record(
             "Chromiumで一時オリジン保存容量を1MiBに制限",

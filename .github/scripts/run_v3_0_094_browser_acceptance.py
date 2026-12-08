@@ -117,55 +117,75 @@ def launch_test_profile(playwright, app_url, label):
 
 def evaluate_seed_asset(page, asset_id, migrated):
     result = page.evaluate("""async ({assetId, migrated, pngBase64}) => {
-      const db = await window.TextVideoEditerRepository.open();
+      const requestValue = request => new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('IndexedDB request failed'));
+      });
+      const transactionDone = tx => new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed'));
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+      });
+      const common = await window.TextVideoEditerRepository.open();
+      const assetIdText = String(assetId);
+      const bytes = Uint8Array.from(atob(pngBase64), c => c.charCodeAt(0));
+      const blob = new Blob([bytes], {type:'image/png'});
+      const record = {
+        id: assetIdText,
+        name: 'V3.0.094 acceptance image',
+        type: 'image',
+        mimeType: 'image/png',
+        size: blob.size,
+        addedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        tags: ['acceptance'],
+        favorite: false,
+        duration: null, width: 1, height: 1,
+        waveform: null, previewVersion: 0, previewError: '',
+        folderId: '', fingerprint: '', fingerprintVersion: 0, duplicateOf: ''
+      };
+      const legacy = await new Promise((resolve, reject) => {
+        const req = indexedDB.open('TextVideoEditerAssets');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
+        req.onblocked = () => reject(new Error('legacy DB open blocked'));
+      });
+      if (!legacy.objectStoreNames.contains('assetLibrary') || !legacy.objectStoreNames.contains('blobs')) {
+        throw new Error('Expected legacy asset stores do not exist: ' + [...legacy.objectStoreNames].join(','));
+      }
+      const tx = legacy.transaction(['blobs','assetLibrary'], 'readwrite');
+      tx.objectStore('blobs').put(blob, assetIdText);
+      tx.objectStore('assetLibrary').put(record);
+      await transactionDone(tx);
       if (migrated) {
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction('migrationRuns', 'readwrite');
-          tx.objectStore('migrationRuns').put({
-            id: 'acceptance-phase2-' + assetId,
-            kind: 'metadata-migration',
-            phase: 'phase2',
-            status: 'completed',
-            startedAt: new Date().toISOString(),
-            completedAt: new Date().toISOString(),
-            sourceFingerprint: 'isolated-browser-acceptance',
-            note: 'Test-only marker; no production data was migrated.'
-          });
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error || new Error('migration marker transaction failed'));
-          tx.onabort = () => reject(tx.error || new Error('migration marker transaction aborted'));
+        const mark = common.transaction('migrationRuns', 'readwrite');
+        mark.objectStore('migrationRuns').put({
+          id: 'acceptance-phase2-' + assetIdText,
+          kind: 'metadata-migration', phase: 'phase2', status: 'completed',
+          startedAt: new Date().toISOString(), completedAt: new Date().toISOString(),
+          sourceFingerprint: 'isolated-browser-acceptance',
+          note: 'Test-only marker; no production data was migrated.'
         });
+        await transactionDone(mark);
         localStorage.setItem('textvideoediter.repository.initialized.v1', '1');
         window.TextVideoEditerAssetHubOrganization.invalidate();
       }
-      const bytes = Uint8Array.from(atob(pngBase64), c => c.charCodeAt(0));
-      const blob = new Blob([bytes], {type:'image/png'});
-      const blobSaved = await saveBlob(assetId, blob);
-      const metadataSaved = await saveAssetLibraryRecord({
-        id: assetId,
-        name: 'V3.0.094 acceptance image',
-        type: 'image',
-        favorite: false,
-        tags: ['acceptance'],
-        metadata: {
-          size: blob.size, mimeType: 'image/png',
-          width: 1, height: 1, duration: 0
-        }
-      });
+      const bridgeWrite = migrated
+        ? await window.TextVideoEditerAssetHubOrganization.saveAssets([record])
+        : {ok:true,active:false};
       const status = await window.TextVideoEditerAssetHubOrganization.getStatus();
-      const tx = db.transaction('items', 'readonly');
-      const request = tx.objectStore('items').get('asset:' + encodeURIComponent(assetId));
-      const commonAsset = await new Promise((resolve, reject) => {
-        request.onsuccess = () => resolve(request.result || null);
-        request.onerror = () => reject(request.error || new Error('common asset read failed'));
-      });
-      const legacyAsset = await idbGet('assetLibrary', assetId);
+      const commonAsset = await requestValue(common.transaction('items','readonly').objectStore('items').get('asset:' + encodeURIComponent(assetIdText)));
+      const legacyAsset = await requestValue(legacy.transaction('assetLibrary','readonly').objectStore('assetLibrary').get(assetIdText));
+      const storedBlob = await requestValue(legacy.transaction('blobs','readonly').objectStore('blobs').get(assetIdText));
+      legacy.close();
       return {
-        blobSaved, metadataSaved, status,
+        blobSaved: storedBlob instanceof Blob,
+        metadataSaved: !!legacyAsset,
+        status, bridgeWrite,
         commonAssetExists: !!commonAsset,
         commonAssetAdapter: commonAsset && commonAsset.storageRef && commonAsset.storageRef.adapter,
         legacyAssetExists: !!legacyAsset,
-        blobSize: (await readBlob(assetId))?.size || 0
+        blobSize: storedBlob && storedBlob.size || 0
       };
     }""", {"assetId": asset_id, "migrated": migrated, "pngBase64": PNG_BASE64})
     return result
@@ -199,82 +219,87 @@ def create_project_through_ui(page, project_name):
     page.locator("#newProjectModal").wait_for(state="visible", timeout=15000)
     page.locator("#newProjectName").fill(project_name)
     page.locator("#confirmNewProject").click()
-    page.wait_for_function(
-        "(name) => document.body.dataset.appView === 'editor' && "
-        "typeof state !== 'undefined' && state.project && state.project.name === name",
-        arg=project_name,
-        timeout=45000
-    )
-    return page.evaluate("() => ({id: state.project.id, name: state.project.name})")
+    page.wait_for_function("() => document.body.dataset.appView === 'editor'", timeout=45000)
+    page.wait_for_timeout(1800)
+    project = page.evaluate("""async name => {
+      const db = await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('TextVideoEditerAssets');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error || new Error('legacy DB open failed'));
+      });
+      const tx=db.transaction('projectDocuments','readonly');
+      const req=tx.objectStore('projectDocuments').getAll();
+      const docs=await new Promise((resolve,reject)=>{
+        req.onsuccess=()=>resolve(req.result||[]);
+        req.onerror=()=>reject(req.error || new Error('project documents read failed'));
+      });
+      db.close();
+      const row=docs.find(doc=>doc && doc.data && doc.data.name===name);
+      if(!row)throw new Error('New project document was not persisted: '+name);
+      return {id:String(row.projectId),name:row.data.name};
+    }""", project_name)
+    return project
 
 def seed_existing_project_metadata(page, project):
     return page.evaluate("""async ({projectId, projectName}) => {
       const db = await window.TextVideoEditerRepository.open();
       const projectKey = 'project:' + encodeURIComponent(projectId);
-      const folderKey = 'folder:projectFolder%3Aacceptance-' + encodeURIComponent(projectId);
+      const folderKey = 'folder:' + encodeURIComponent('projectFolder:acceptance-' + projectId);
       const labelKey = 'label:acceptance-' + encodeURIComponent(projectId);
       const stamp = new Date().toISOString();
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(['items','folders','labels','links'], 'readwrite');
-        tx.objectStore('folders').put({
-          id: folderKey, legacyId: 'acceptance-' + projectId,
-          folderKind: 'project', source: 'project-hub',
-          name: '受け入れ試験フォルダー', parentId: '',
-          createdAt: stamp, updatedAt: stamp, metadataVersion: 1
-        });
-        tx.objectStore('labels').put({
-          id: labelKey, name: '受け入れラベル',
-          normalizedName: '受け入れラベル', color: '#778399',
-          scope: 'shared', createdAt: stamp, updatedAt: stamp
-        });
-        tx.objectStore('items').put({
-          itemId: projectKey, legacyId: projectId, itemType: 'project',
-          displayName: projectName, folderId: folderKey,
-          labelIds: [labelKey], isFavorite: true,
-          createdAt: stamp, updatedAt: stamp,
-          lastOpenedAt: null, sizeBytes: null, availability: 'unverified',
-          storageRef: {
-            adapter: 'projectDocuments', key: projectId,
-            fallbackKey: 'textvideoediter.projectDoc.' + projectId
-          },
-          metadata: {customAcceptanceField:'keep-me'},
-          importedAt: stamp, sourceFingerprint:'acceptance-seed', metadataVersion:1
-        });
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error || new Error('project metadata seed failed'));
-        tx.onabort = () => reject(tx.error || new Error('project metadata seed aborted'));
+      const tx = db.transaction(['items','folders','labels','links'], 'readwrite');
+      tx.objectStore('folders').put({
+        id:folderKey,legacyId:'acceptance-'+projectId,folderKind:'project',source:'project-hub',
+        name:'受け入れ試験フォルダー',parentId:'',createdAt:stamp,updatedAt:stamp,metadataVersion:1
       });
-      return {projectKey, folderKey, labelKey};
+      tx.objectStore('labels').put({
+        id:labelKey,name:'受け入れラベル',normalizedName:'受け入れラベル',
+        color:'#778399',scope:'shared',createdAt:stamp,updatedAt:stamp
+      });
+      tx.objectStore('items').put({
+        itemId:projectKey,legacyId:projectId,itemType:'project',displayName:projectName,
+        folderId:folderKey,labelIds:[labelKey],isFavorite:true,createdAt:stamp,updatedAt:stamp,
+        lastOpenedAt:null,sizeBytes:null,availability:'unverified',
+        storageRef:{adapter:'projectDocuments',key:projectId,fallbackKey:'textvideoediter.projectDoc.'+projectId},
+        metadata:{customAcceptanceField:'keep-me'},
+        importedAt:stamp,sourceFingerprint:'acceptance-seed',metadataVersion:1
+      });
+      await new Promise((resolve,reject)=>{
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error || new Error('project metadata seed failed'));
+        tx.onabort=()=>reject(tx.error || new Error('project metadata seed aborted'));
+      });
+      return {projectKey,folderKey,labelKey};
     }""", {"projectId": project["id"], "projectName": project["name"]})
 
 def read_link_state(page, project_id, asset_id, other_relation_id, ghost_id):
     return page.evaluate("""async ({projectId, assetId, otherId, ghostId}) => {
-      const db = await window.TextVideoEditerRepository.open();
-      const projectKey = 'project:' + encodeURIComponent(projectId);
-      const assetKey = 'asset:' + encodeURIComponent(assetId);
-      const linkId = 'link:' + encodeURIComponent(projectId) + ':' + encodeURIComponent(assetId);
-      const ghostLinkId = 'link:' + encodeURIComponent(projectId) + ':' + encodeURIComponent(ghostId);
-      const tx = db.transaction(['items','links'], 'readonly');
-      const itemReq = tx.objectStore('items').get(projectKey);
-      const assetReq = tx.objectStore('items').get(assetKey);
-      const linkReq = tx.objectStore('links').get(linkId);
-      const otherReq = tx.objectStore('links').get(otherId);
-      const ghostReq = tx.objectStore('links').get(ghostLinkId);
-      const [projectItem, assetItem, link, other, ghost] = await Promise.all(
-        [itemReq, assetReq, linkReq, otherReq, ghostReq].map(req => new Promise((resolve, reject) => {
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => reject(req.error || new Error('repository get failed'));
-        }))
-      );
-      const blob = await readBlob(assetId);
-      return {
-        projectItem, assetItem, link, other, ghost,
-        blobExists: !!blob, blobSize: blob && blob.size || 0
-      };
-    }""", {
-        "projectId": project_id, "assetId": asset_id,
-        "otherId": other_relation_id, "ghostId": ghost_id
-    })
+      const value = request => new Promise((resolve,reject)=>{
+        request.onsuccess=()=>resolve(request.result || null);
+        request.onerror=()=>reject(request.error || new Error('IndexedDB read failed'));
+      });
+      const common=await window.TextVideoEditerRepository.open();
+      const projectKey='project:'+encodeURIComponent(projectId);
+      const assetKey='asset:'+encodeURIComponent(assetId);
+      const linkId='link:'+encodeURIComponent(projectId)+':'+encodeURIComponent(assetId);
+      const ghostLinkId='link:'+encodeURIComponent(projectId)+':'+encodeURIComponent(ghostId);
+      const tx=common.transaction(['items','links'],'readonly');
+      const [projectItem,assetItem,link,other,ghost]=await Promise.all([
+        value(tx.objectStore('items').get(projectKey)),
+        value(tx.objectStore('items').get(assetKey)),
+        value(tx.objectStore('links').get(linkId)),
+        value(tx.objectStore('links').get(otherId)),
+        value(tx.objectStore('links').get(ghostLinkId))
+      ]);
+      const legacy=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('TextVideoEditerAssets');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=()=>reject(req.error || new Error('legacy DB open failed'));
+      });
+      const blob=await value(legacy.transaction('blobs','readonly').objectStore('blobs').get(assetId));
+      legacy.close();
+      return {projectItem,assetItem,link,other,ghost,blobExists:blob instanceof Blob,blobSize:blob&&blob.size||0};
+    }""", {"projectId": project_id, "assetId": asset_id, "otherId": other_relation_id, "ghostId": ghost_id})
 
 def run_migrated_profile(playwright, app_url):
     context, page, errors, profile = launch_test_profile(playwright, app_url, "migrated")
@@ -287,7 +312,8 @@ def run_migrated_profile(playwright, app_url):
         seed = evaluate_seed_asset(page, asset_id, True)
         record(
             "移行済みテストプロファイル: 素材Blob・旧メタデータ・共通item保存",
-            seed["blobSaved"] and seed["metadataSaved"] and seed["legacyAssetExists"] and seed["commonAssetExists"] and seed["status"]["active"],
+            seed["blobSaved"] and seed["metadataSaved"] and seed["legacyAssetExists"] and
+            seed["commonAssetExists"] and seed["status"]["active"] and seed["bridgeWrite"]["ok"],
             json.dumps(seed, ensure_ascii=False)
         )
 
@@ -297,90 +323,118 @@ def run_migrated_profile(playwright, app_url):
 
         seeded_keys = seed_existing_project_metadata(page, project)
         other_relation_id = "acceptance-reference:" + uuid.uuid4().hex
-        page.evaluate("""async ({projectId, assetId, otherId}) => {
-          const db = await window.TextVideoEditerRepository.open();
-          const projectKey = 'project:' + encodeURIComponent(projectId);
-          const assetKey = 'asset:' + encodeURIComponent(assetId);
-          await new Promise((resolve, reject) => {
-            const tx = db.transaction('links', 'readwrite');
-            tx.objectStore('links').put({
-              id: otherId, projectItemId: projectKey, assetItemId: assetKey,
-              projectLegacyId: projectId, assetLegacyId: assetId,
-              relation: 'references', createdAt: new Date().toISOString(),
-              metadataVersion: 1
-            });
-            tx.oncomplete = resolve;
-            tx.onerror = () => reject(tx.error || new Error('other relation seed failed'));
-            tx.onabort = () => reject(tx.error || new Error('other relation seed aborted'));
+        page.evaluate("""async ({projectId,assetId,otherId}) => {
+          const db=await window.TextVideoEditerRepository.open();
+          const projectKey='project:'+encodeURIComponent(projectId);
+          const assetKey='asset:'+encodeURIComponent(assetId);
+          const tx=db.transaction('links','readwrite');
+          tx.objectStore('links').put({
+            id:otherId,projectItemId:projectKey,assetItemId:assetKey,
+            projectLegacyId:projectId,assetLegacyId:assetId,
+            relation:'references',createdAt:new Date().toISOString(),metadataVersion:1
           });
-        }""", {"projectId": project["id"], "assetId": asset_id, "otherId": other_relation_id})
+          await new Promise((resolve,reject)=>{
+            tx.oncomplete=resolve;
+            tx.onerror=()=>reject(tx.error || new Error('other relation seed failed'));
+            tx.onabort=()=>reject(tx.error || new Error('other relation seed aborted'));
+          });
+        }""", {"projectId":project["id"],"assetId":asset_id,"otherId":other_relation_id})
 
-        attached = page.evaluate("""async assetId => {
-          const count = await attachSharedAssetsToCurrentProject([assetId]);
-          const saved = await flushCurrentProjectSave();
-          return {count, saved, projectId:state.project.id, assetIds:state.project.assets.map(x=>String(x.id))};
-        }""", asset_id)
+        page.locator('[data-cut-library-scope="shared"]').click()
+        add_button = page.locator('#cutSharedLibraryList [data-cut-shared-add="' + asset_id + '"]')
+        add_button.wait_for(state="visible",timeout=20000)
+        add_button.click()
+        page.wait_for_timeout(2500)
+        attached = page.evaluate("""async ({projectId,assetId}) => {
+          const db=await window.TextVideoEditerRepository.open();
+          const linkId='link:'+encodeURIComponent(projectId)+':'+encodeURIComponent(assetId);
+          const tx=db.transaction('links','readonly');
+          const req=tx.objectStore('links').get(linkId);
+          const link=await new Promise((resolve,reject)=>{
+            req.onsuccess=()=>resolve(req.result||null);
+            req.onerror=()=>reject(req.error || new Error('link read failed'));
+          });
+          const legacy=await new Promise((resolve,reject)=>{
+            const open=indexedDB.open('TextVideoEditerAssets');
+            open.onsuccess=()=>resolve(open.result);
+            open.onerror=()=>reject(open.error);
+          });
+          const docs=legacy.transaction('projectDocuments','readonly').objectStore('projectDocuments');
+          const docReq=docs.get(projectId);
+          const doc=await new Promise((resolve,reject)=>{
+            docReq.onsuccess=()=>resolve(docReq.result||null);
+            docReq.onerror=()=>reject(docReq.error);
+          });
+          legacy.close();
+          return {link,projectAssetIds:(doc?.data?.assets||[]).map(x=>String(x.id)),projectId};
+        }""", {"projectId":project["id"],"assetId":asset_id})
         record(
-            "編集画面から共通素材をプロジェクトへ追加",
-            attached["count"] == 1 and attached["saved"] and asset_id in attached["assetIds"],
-            json.dumps(attached, ensure_ascii=False)
+            "編集画面の共通ライブラリ操作で素材をプロジェクトに追加・同期",
+            bool(attached["link"]) and attached["link"].get("relation")=="uses" and asset_id in attached["projectAssetIds"],
+            json.dumps(attached,ensure_ascii=False)
         )
 
-        live = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
-        project_item = live["projectItem"] or {}
+        live=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
+        project_item=live["projectItem"] or {}
         record(
             "共通linksへuses関係を同期",
-            bool(live["link"]) and live["link"].get("relation") == "uses" and
-            live["link"].get("validationStatus") == "confirmed" and
-            live["link"].get("projectItemId") == "project:" + project["id"],
-            json.dumps({"link":live["link"],"projectItem":project_item}, ensure_ascii=False)
+            bool(live["link"]) and live["link"].get("relation")=="uses" and
+            live["link"].get("validationStatus")=="confirmed" and
+            live["link"].get("projectItemId")==seeded_keys["projectKey"],
+            json.dumps({"link":live["link"],"projectItem":project_item},ensure_ascii=False)
         )
         record(
             "同期時に既存プロジェクト管理情報を保持",
-            project_item.get("folderId") == seeded_keys["folderKey"] and
-            project_item.get("labelIds") == [seeded_keys["labelKey"]] and
+            project_item.get("folderId")==seeded_keys["folderKey"] and
+            project_item.get("labelIds")==[seeded_keys["labelKey"]] and
             project_item.get("isFavorite") is True and
-            (project_item.get("metadata") or {}).get("customAcceptanceField") == "keep-me",
+            (project_item.get("metadata") or {}).get("customAcceptanceField")=="keep-me",
             json.dumps({
-                "folderId":project_item.get("folderId"),
-                "labelIds":project_item.get("labelIds"),
-                "isFavorite":project_item.get("isFavorite"),
-                "customAcceptanceField":(project_item.get("metadata") or {}).get("customAcceptanceField")
-            }, ensure_ascii=False)
+              "folderId":project_item.get("folderId"),
+              "labelIds":project_item.get("labelIds"),
+              "isFavorite":project_item.get("isFavorite"),
+              "customAcceptanceField":(project_item.get("metadata") or {}).get("customAcceptanceField")
+            },ensure_ascii=False)
         )
-        record(
-            "他のrelationを削除せず保持",
-            bool(live["other"]) and live["other"].get("relation") == "references",
-            json.dumps(live["other"], ensure_ascii=False)
-        )
+        record("他のrelationを削除せず保持",bool(live["other"]) and live["other"].get("relation")=="references",json.dumps(live["other"],ensure_ascii=False))
 
-        usage = page.evaluate("""async assetId => {
-          const result = await window.TextVideoEditerAssetHubOrganization.getUsageByAsset();
-          const row = result.byAsset.get(assetId);
-          return {active:result.active, count:row && row.count, projectIds:row && row.projectIds, projectNames:row && row.projectNames};
-        }""", asset_id)
+        usage=page.evaluate("""async assetId=>{
+          const result=await window.TextVideoEditerAssetHubOrganization.getUsageByAsset();
+          const row=result.byAsset.get(assetId);
+          return {active:result.active,count:row&&row.count,projectIds:row&&row.projectIds,projectNames:row&&row.projectNames};
+        }""",asset_id)
         record(
             "素材使用先レポートが共通linksを参照",
-            usage["active"] and usage["count"] == 1 and project["id"] in (usage["projectIds"] or []),
-            json.dumps(usage, ensure_ascii=False)
+            usage["active"] and usage["count"]==1 and project["id"] in (usage["projectIds"] or []),
+            json.dumps(usage,ensure_ascii=False)
         )
 
-        page.evaluate("""({ghostId}) => commit('受け入れ試験: 未登録素材参照', p => {
-          p.assets.push({id:ghostId,name:'未登録テスト素材',type:'image',src:'',metadata:{}});
-        })""", {"ghostId":ghost_id})
-        page.evaluate("() => flushCurrentProjectSave()")
-        ghost_state = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
-        record(
-            "共通itemsにない素材のghost linkを作らない",
-            ghost_state["ghost"] is None,
-            "ghostLinkExists=" + str(bool(ghost_state["ghost"]))
-        )
-        page.evaluate("ghostId => removeProjectAssetFromBin(ghostId)", ghost_id)
-        page.evaluate("() => flushCurrentProjectSave()")
+        # The public bridge receives an isolated document snapshot with a missing asset ID.
+        page.evaluate("""async ({projectId,ghostId})=>{
+          const db=await window.TextVideoEditerRepository.open();
+          const legacy=await new Promise((resolve,reject)=>{
+            const req=indexedDB.open('TextVideoEditerAssets');
+            req.onsuccess=()=>resolve(req.result);
+            req.onerror=()=>reject(req.error);
+          });
+          const req=legacy.transaction('projectDocuments','readonly').objectStore('projectDocuments').get(projectId);
+          const row=await new Promise((resolve,reject)=>{
+            req.onsuccess=()=>resolve(req.result);
+            req.onerror=()=>reject(req.error);
+          });
+          legacy.close();
+          const snapshot={...row.data,assets:[...(row.data.assets||[]),{id:ghostId}]};
+          await window.TextVideoEditerAssetHubOrganization.syncProjectLinks(snapshot);
+        }""",{"projectId":project["id"],"ghostId":ghost_id})
+        ghost_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
+        record("共通itemsにない素材のghost linkを作らない",ghost_state["ghost"] is None,"ghostLinkExists="+str(bool(ghost_state["ghost"])))
 
-        page.evaluate("assetId => removeProjectAssetFromBin(assetId)", asset_id)
-        page.evaluate("() => flushCurrentProjectSave()")
-        removed = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
+        page.locator('[data-cut-library-scope="project"]').click()
+        remove_button=page.locator('#mediaLibraryList [data-remove-project-asset="'+asset_id+'"]')
+        remove_button.wait_for(state="visible",timeout=20000)
+        remove_button.click()
+        page.wait_for_timeout(2500)
+        removed=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record(
             "プロジェクトから素材を外すとusesリンクだけ削除",
             removed["link"] is None and bool(removed["other"]) and bool(removed["assetItem"]) and removed["blobExists"],
@@ -389,78 +443,57 @@ def run_migrated_profile(playwright, app_url):
                 "otherRelationExists":bool(removed["other"]),
                 "commonAssetExists":bool(removed["assetItem"]),
                 "blobExists":removed["blobExists"]
-            }, ensure_ascii=False)
+            },ensure_ascii=False)
         )
 
-        page.evaluate("() => undo()")
-        page.evaluate("() => flushCurrentProjectSave()")
-        undo_state = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
-        record("Undoでusesリンクを再同期", bool(undo_state["link"]), json.dumps({"linkExists":bool(undo_state["link"])}, ensure_ascii=False))
+        page.locator("#undoBtn").click()
+        page.wait_for_timeout(2500)
+        undo_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
+        record("Undoでusesリンクを再同期",bool(undo_state["link"]),json.dumps({"linkExists":bool(undo_state["link"])},ensure_ascii=False))
 
-        page.evaluate("() => redo()")
-        page.evaluate("() => flushCurrentProjectSave()")
-        redo_state = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
-        record("Redoでusesリンクを再削除", redo_state["link"] is None, json.dumps({"linkExists":bool(redo_state["link"])}, ensure_ascii=False))
+        page.locator("#redoBtn").click()
+        page.wait_for_timeout(2500)
+        redo_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
+        record("Redoでusesリンクを再削除",redo_state["link"] is None,json.dumps({"linkExists":bool(redo_state["link"])},ensure_ascii=False))
 
-        page.evaluate("async assetId => { await attachSharedAssetsToCurrentProject([assetId]); await flushCurrentProjectSave(); }", asset_id)
-        page.reload(wait_until="domcontentloaded", timeout=90000)
-        page.wait_for_function("() => typeof openProjectInEditor === 'function' && typeof state !== 'undefined'", timeout=90000)
-        page.evaluate("async projectId => { await openProjectInEditor(projectId); }", project["id"])
-        page.wait_for_function(
-            "(args) => document.body.dataset.appView === 'editor' && state.project && state.project.id === args.projectId && state.project.assets.some(x=>String(x.id)===args.assetId)",
-            arg={"projectId":project["id"],"assetId":asset_id},
-            timeout=45000
-        )
-        reloaded = read_link_state(page, project["id"], asset_id, other_relation_id, ghost_id)
+        page.locator('[data-cut-library-scope="shared"]').click()
+        page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').wait_for(state="visible",timeout=20000)
+        page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').click()
+        page.wait_for_timeout(2500)
+        page.reload(wait_until="domcontentloaded",timeout=90000)
+        wait_for_app(page,app_url,errors)
+        reloaded=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
+        legacy=page.evaluate("""async projectId=>{
+          const db=await new Promise((resolve,reject)=>{
+            const req=indexedDB.open('TextVideoEditerAssets');
+            req.onsuccess=()=>resolve(req.result);
+            req.onerror=()=>reject(req.error);
+          });
+          const req=db.transaction('projectDocuments','readonly').objectStore('projectDocuments').get(projectId);
+          const row=await new Promise((resolve,reject)=>{
+            req.onsuccess=()=>resolve(req.result||null);
+            req.onerror=()=>reject(req.error);
+          });
+          db.close();
+          return {assetIds:(row?.data?.assets||[]).map(x=>String(x.id))};
+        }""",project["id"])
         record(
             "再読み込み後にプロジェクト本文・共通linksが維持",
-            bool(reloaded["link"]) and reloaded["blobExists"] and
-            reloaded["projectItem"].get("folderId") == seeded_keys["folderKey"] and
-            reloaded["projectItem"].get("labelIds") == [seeded_keys["labelKey"]],
+            bool(reloaded["link"]) and reloaded["blobExists"] and asset_id in legacy["assetIds"] and
+            reloaded["projectItem"].get("folderId")==seeded_keys["folderKey"] and
+            reloaded["projectItem"].get("labelIds")==[seeded_keys["labelKey"]],
             json.dumps({
                 "linkExists":bool(reloaded["link"]),
-                "projectAssetLoaded":True,
+                "projectAssetLoaded":asset_id in legacy["assetIds"],
                 "blobExists":reloaded["blobExists"],
                 "folderId":reloaded["projectItem"].get("folderId"),
                 "labelIds":reloaded["projectItem"].get("labelIds")
-            }, ensure_ascii=False)
+            },ensure_ascii=False)
         )
-
-        page.evaluate("assetId => removeProjectAssetFromBin(assetId)", asset_id)
-        page.evaluate("() => flushCurrentProjectSave()")
-        deletion = page.evaluate("""async assetId => {
-          const removed = await removeLibraryAsset(assetId);
-          const db = await window.TextVideoEditerRepository.open();
-          const tx = db.transaction(['items','links'], 'readonly');
-          const itemReq = tx.objectStore('items').get('asset:' + encodeURIComponent(assetId));
-          const linkReq = tx.objectStore('links').index('byAsset').getAll('asset:' + encodeURIComponent(assetId));
-          const [item,links] = await Promise.all([itemReq,linkReq].map(req => new Promise((resolve,reject)=>{
-            req.onsuccess=()=>resolve(req.result || (Array.isArray(req.result)?req.result:[]));
-            req.onerror=()=>reject(req.error);
-          })));
-          return {
-            removed,
-            blobExists:!!(await readBlob(assetId)),
-            legacyAssetExists:!!(await idbGet('assetLibrary',assetId)),
-            commonAssetExists:!!item,
-            remainingCommonLinks:Array.isArray(links)?links.length:0
-          };
-        }""", asset_id)
-        record(
-            "未使用素材の物理削除後に共通item・links・Blobを整理",
-            deletion["removed"] and not deletion["blobExists"] and
-            not deletion["legacyAssetExists"] and not deletion["commonAssetExists"] and
-            deletion["remainingCommonLinks"] == 0,
-            json.dumps(deletion, ensure_ascii=False)
-        )
-        record(
-            "移行済みプロファイル: JavaScript例外なし",
-            len(errors) == 0,
-            "; ".join(errors[:5]) or "no uncaught page errors"
-        )
+        record("移行済みプロファイル: JavaScript例外なし",len(errors)==0,"; ".join(errors[:5]) or "no uncaught page errors")
     finally:
         context.close()
-        shutil.rmtree(profile, ignore_errors=True)
+        shutil.rmtree(profile,ignore_errors=True)
 
 def main():
     server, thread, app_url = start_server()

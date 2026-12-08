@@ -13,6 +13,7 @@ TextVideoEditer のブラウザー受け入れテストサイトです。
 ## アプリ本体
 
 - [TextVideoEditer V3.0.091](./TextVideoEditer_Ver.3.0.091_PreMigrationBackupGuard.html)
+- [V3.0.091 静的検証・公開記録](./reports/V3.0.091_static_validation_2026-12-08.md)
 - V3.0.089を基準に、共通管理への初回メタデータ登録前に完全バックアップを作成・検証し、端末保存の明示確認を必須化しました。
 
 ## 最新の試験結果

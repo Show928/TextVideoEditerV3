@@ -21,6 +21,7 @@
 | V3.0.091 | [implementation-plan.md](./releases/V3.0.091/implementation-plan.md) | [development-rules.md](./releases/V3.0.091/development-rules.md) |
 | V3.0.092 | [implementation-plan.md](./releases/V3.0.092/implementation-plan.md) | [development-rules.md](./releases/V3.0.092/development-rules.md) |
 | V3.0.093 | [implementation-plan.md](./releases/V3.0.093/implementation-plan.md) | [development-rules.md](./releases/V3.0.093/development-rules.md) |
+| V3.0.095 | [implementation-plan.md](./releases/V3.0.095/implementation-plan.md) | [development-rules.md](./releases/V3.0.095/development-rules.md) |
 | V3.0.094 | [implementation-plan.md](./releases/V3.0.094/implementation-plan.md) | [development-rules.md](./releases/V3.0.094/development-rules.md) |
 
 ## 3. 過去のLiving Planスナップショット

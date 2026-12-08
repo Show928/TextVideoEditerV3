@@ -4,7 +4,8 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 
 ## 公開アプリ
 
-- **最新版（V3.0.094）**: https://show928.github.io/TextVideoEditerV3/
+- **最新版（V3.0.095）**: https://show928.github.io/TextVideoEditerV3/
+- [V3.0.095 バージョン別HTML](./TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html)
 - [V3.0.094 バージョン別HTML](./TextVideoEditer_Ver.3.0.094_EditorRepositoryLinks.html)
 - [受け入れテスト案内](https://show928.github.io/TextVideoEditerV3/acceptance-tests.html)
 
@@ -14,6 +15,7 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 - [現行の開発状況](./docs/current/status.md)
 - [継続実装計画（Living Plan）](./docs/current/living-plan.md)
 - [開発継続ルール](./docs/current/development-rules.md)
+- [V3.0.095 リリース実装計画](./docs/releases/V3.0.095/implementation-plan.md)
 - [V3.0.094 リリース実装計画](./docs/releases/V3.0.094/implementation-plan.md)
 
 ## テスト・記録
@@ -24,11 +26,12 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 
 ## 最新の検証状況
 
-- V3.0.094 静的検証：成功。
-- V3.0.094 隔離Chromium受け入れ試験：18 / 18成功、失敗0件。
+- V3.0.095 静的検証：成功。`index.html` とV3.0.095版HTMLのSHA一致。
+- V3.0.095 同期失敗時の隔離Chromium試験：8 / 8成功、失敗0件。
+- V3.0.094 編集画面・共通リンク試験：18 / 18成功、失敗0件。
 - V3.0.090 バックアップ復元受け入れ試験：7 / 7成功、失敗0件。
 - 実ユーザーデータの初回移行：未実施。
-- 複数タブ競合、DB障害時の再試行、Safari／Firefox、スマートフォンの試験：未完了。
+- 複数タブ競合、DB blocked、QuotaExceededError、実素材インポート、Safari／Firefox、スマートフォンの試験：未完了。
 
 詳細は[現行の開発状況](./docs/current/status.md)と[検証レポート一覧](./reports/README.md)を参照してください。
 

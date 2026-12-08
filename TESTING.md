@@ -56,20 +56,40 @@
 ### 1.4 未完了・未検証の項目
 
 1. 同一プロジェクトを複数タブから同時編集した場合の競合と更新順序。
-2. IndexedDB blocked、transaction abort、書込み失敗、QuotaExceededError時の処理と再試行。
+2. transaction abort後の上限付き再試行はV3.0.095で8/8確認済み。DB blocked、QuotaExceededError、DB接続拒否、恒久障害の通知は未検証。
 3. 実際のファイル選択UIからの素材インポート。
 4. 実際の初回メタデータ移行フロー。
 5. Firefox／Safari（WebKit）でのIndexedDB・Web Locks・画面動作。
 6. スマートフォンでの編集画面・使用先表示・幅320pxのレイアウト。
 7. 実ユーザーデータの読み取り専用棚卸しと、バックアップ後の初回移行。
 
-### 1.5 同期失敗時のコード確認メモ
+### 1.5 V3.0.094で確認した再試行課題とV3.0.095での対応
 
-V3.0.094の `flushProjectLinkSync` は同期失敗時に保留データをMapへ戻して診断ログを記録します。一方、同一signatureの失敗では、finally節の再スケジュール条件（保留signatureが今回のsignatureと異なる場合）を満たさず、自動再試行タイマーが設定されない経路を確認しました。
+V3.0.094のコード監査で、同一signatureの同期失敗時に自動再試行が設定されない経路を確認しました。この問題はV3.0.095で修正し、テスト専用Chromiumプロファイルでtransaction abortを注入して、初回失敗後の再試行成功、4回での打ち切り、上限後の明示flush回復を確認しました（8 / 8成功）。
 
-これはソースコードの読み取りによる指摘であり、障害注入によるランタイム再現は未実施です。次段階で一時プロファイルに失敗を注入するテストを追加し、再試行方針を決めてから修正してください。再試行回数の上限、待機時間、恒久失敗時の利用者向け表示も設計対象です。
+詳細：[V3.0.094監査](./reports/V3.0.094_acceptance_audit_2026-12-08.md)、[V3.0.095試験記録](./reports/V3.0.095_sync_retry_acceptance_2026-12-08.md)。
 
-詳細は[V3.0.094受け入れ試験監査レポート](./reports/V3.0.094_acceptance_audit_2026-12-08.md)を参照してください。
+### 1.6 V3.0.095 同期失敗時の再試行
+
+- 結果：**8 / 8成功、失敗0件**。
+- 実行：GitHub Actions [Run 48028271445](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)。
+- 環境：Playwright／Chromium 159.0.8154.6、新規の一時Chromiumプロファイル。
+- 障害注入：IndexedDBのreadwrite `items` + `links` トランザクションだけを対象にabortを注入。
+- 一時障害：初回abort後の2回目の試行で同期成功（初回含む2試行、abort 1回）。
+- 継続障害：自動試行は初回を含め4回で停止し、共通itemは作成されない。
+- 回復：上限到達後も保留した同期データを明示flushし、共通item登録が成功。
+- JavaScript例外：0件。テスト用一時プロファイルは閉じて削除。
+- テスト用migration markerと合成プロジェクトを直接作成し、同期APIの `scheduleProjectLinkSync` / `flushProjectLinkSync` を呼び出しています。編集画面のフルUI操作、複数タブ、DB blocked、QuotaExceededErrorの試験ではありません。
+- [試験記録](./reports/V3.0.095_sync_retry_acceptance_2026-12-08.md) / [Run・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
+
+### 1.7 残っているV3.0.095以降の試験
+
+1. 同一プロジェクトを複数タブから同時編集した場合の競合と更新順序。
+2. DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知。
+3. 実際のファイル選択UIからの素材インポート。
+4. 実際の初回メタデータ移行フロー。
+5. Firefox／Safari（WebKit）、スマートフォンでの動作。
+6. 実ユーザーデータの読み取り専用棚卸しと、バックアップ後の初回移行。
 
 ## 2. V3.0.090 バックアップ・復元の隔離試験
 

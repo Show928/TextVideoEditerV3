@@ -1,5 +1,14 @@
 # TextVideoEditer 更新履歴
 
+## V3.0.095 — 2026-12-08
+- 共通プロジェクト素材リンク同期が失敗した際、同一スナップショットを保持して自動再試行する制御を追加。
+- 初回試行後、400ms・1,200ms・3,000msの段階的バックオフで最大3回再試行（初回を含め最大4回）。
+- 新しい編集内容が発生した場合は古い再試行を取り消して最新スナップショットを優先。
+- 再試行上限後は保留データと診断情報を維持し、無限ループを防止。明示flushで再送可能。
+- テスト専用Chromiumプロファイルでtransaction abortを注入し、回復・4回での停止・明示flush回復を確認：8 / 8成功、失敗0件。
+- 既存DBスキーマ、プロジェクト本文、素材Blob、サムネイル、自動保存、復旧データは変更なし。本番データ移行も未実施。
+- [V3.0.095隔離Chromium試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
+
 ## V3.0.094 — 2026-12-08
 - 編集画面の中央保存経路から、共通リポジトリのプロジェクトitemと素材使用linksをデバウンス同期。
 - 同期対象のプロジェクト管理情報は差分更新し、既存labelIds・folderId・favoriteを維持。
@@ -37,6 +46,7 @@
 - [V3.0.091](./docs/releases/V3.0.091/implementation-plan.md)
 - [V3.0.092](./docs/releases/V3.0.092/implementation-plan.md)
 - [V3.0.093](./docs/releases/V3.0.093/implementation-plan.md)
+- [V3.0.095](./docs/releases/V3.0.095/implementation-plan.md)
 - [V3.0.094](./docs/releases/V3.0.094/implementation-plan.md)
 
 現行の継続的な設計・運用方針は [docs/README.md](./docs/README.md) を参照してください。

@@ -52,12 +52,12 @@ for path in ROOT.glob("TextVideoEditer_Ver.*.html"):
     content = path.read_text(encoding="utf-8")
     found = VERSION_RE.search(content[:20000])
     if found:
-        version = tuple(int(part) for part in found.group(1).split("."))
-        apps.append((version, path, content))
+        version_text = found.group(1)
+        version = tuple(int(part) for part in version_text.split("."))
+        apps.append((version, version_text, path, content))
 if not apps:
     raise SystemExit("No versioned TextVideoEditer application found.")
-latest_version, latest_path, latest_source = max(apps, key=lambda item: item[0])
-version_text = ".".join(map(str, latest_version))
+latest_version, version_text, latest_path, latest_source = max(apps, key=lambda item: item[0])
 if "<title>TextVideoEditer Ver." + version_text + "</title>" not in latest_source:
     raise SystemExit("Latest app title does not match its version.")
 if latest_version >= (3, 0, 91):

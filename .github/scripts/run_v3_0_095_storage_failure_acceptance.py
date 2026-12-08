@@ -27,7 +27,7 @@ REPORT = {
         "All tests use newly created temporary Chromium profiles.",
         "The blocked-open case uses a test-only copy with the repository DB schema version raised from 1 to 2 solely to exercise the application's existing onblocked timeout path.",
         "The blocked test creates and holds a version-1 test database connection in a second page of the same origin, then releases it and checks retry recovery.",
-        "The quota test uses Chromium's Storage.setQuotaForOrigin protocol command and a test-only legacy blobs store record.",
+        "The quota test injects a deterministic DOMException('QuotaExceededError') at the IDBObjectStore.put boundary for the first legacy blobs write, then imports a test file through the actual library file-picker UI. This validates the application failure branch, not native browser quota enforcement.",
         "No existing user browser profile, production data, or production database is used."
     ]
 }
@@ -157,16 +157,9 @@ def run_quota_test(playwright, app_url):
     try:
         wait_for_app(page, app_url)
         baseline_key = "v3095-quota-baseline-" + uuid.uuid4().hex
-        failure_key = "v3095-quota-failure-" + uuid.uuid4().hex
-        large_key = "v3095-quota-large-" + uuid.uuid4().hex
-
         baseline_saved = page.evaluate("""async key => {
           const db = await new Promise((resolve, reject) => {
             const req = indexedDB.open('TextVideoEditerAssets', 8);
-            req.onupgradeneeded = () => {
-              const d = req.result;
-              if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
-            };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
           });
@@ -180,95 +173,117 @@ def run_quota_test(playwright, app_url):
           db.close();
           return result;
         }""", baseline_key)
-        if not baseline_saved:
-            raise RuntimeError("Could not write small test baseline before quota restriction")
+        record("障害注入前の既存BlobをテストDBへ保存", baseline_saved is True, baseline_key)
 
-        cdp = context.new_cdp_session(page)
-        cdp.send("Storage.setQuotaForOrigin", {"origin": page.evaluate("() => location.origin"), "quotaSize": 1024 * 1024})
-        estimate = page.evaluate("async () => await navigator.storage.estimate()")
-        record(
-            "Chromiumで一時オリジン保存容量を1MiBに制限",
-            int(estimate.get("quota") or 0) <= 2 * 1024 * 1024,
-            json.dumps(estimate, ensure_ascii=False)
-        )
+        await page.locator('[data-hub-tab="library"]').click()
+        page.wait_for_function("() => document.body.dataset.appView !== 'editor'")
+        page.locator("#hubLibraryInput").wait_for(state="attached")
 
-        native_result = page.evaluate("""async args => {
-          const db = await new Promise((resolve, reject) => {
-            const req = indexedDB.open('TextVideoEditerAssets', 8);
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
-          });
-          return await new Promise(resolve => {
-            let errorName = '';
-            let tx;
-            try {
-              tx = db.transaction('blobs', 'readwrite');
-              const request = tx.objectStore('blobs').put(
-                new Blob([new Uint8Array(args.bytes)], {type:'application/octet-stream'}),
-                args.key
-              );
-              request.onerror = () => { errorName = request.error && request.error.name || ''; };
-              tx.oncomplete = () => { db.close(); resolve({completed:true,errorName}); };
-              tx.onerror = () => {};
-              tx.onabort = () => {
-                const name = tx.error && tx.error.name || errorName;
-                db.close();
-                resolve({completed:false,errorName:name});
-              };
-            } catch (error) {
-              db.close();
-              resolve({completed:false,errorName:error && error.name || ''});
+        install = page.evaluate("""() => {
+          const originalPut = IDBObjectStore.prototype.put;
+          const state = {enabled:true, hits:0, attemptedKey:null, errorName:null};
+          IDBObjectStore.prototype.put = function(value, key) {
+            if (this.name === 'blobs' && state.enabled && state.hits === 0) {
+              state.hits++;
+              state.attemptedKey = key == null ? null : String(key);
+              const error = new DOMException('Injected storage quota exhaustion for isolated acceptance test', 'QuotaExceededError');
+              state.errorName = error.name;
+              throw error;
             }
-          });
-        }""", {"key":large_key,"bytes":8 * 1024 * 1024})
+            return originalPut.apply(this, arguments);
+          };
+          window.__tve095QuotaFault = state;
+          const toast = document.getElementById('toast');
+          window.__tve095ToastMessages = [];
+          if (toast) {
+            const observer = new MutationObserver(() => {
+              const message = toast.textContent || '';
+              if (message) window.__tve095ToastMessages.push(message);
+            });
+            observer.observe(toast, {childList:true, characterData:true, subtree:true});
+            window.__tve095ToastObserver = observer;
+          }
+          return {hookInstalled:true, storeTarget:'blobs'};
+        }""")
+        record("IndexedDB blobs書込みでQuotaExceededErrorを発生させる障害注入を設置",
+               install.get("hookInstalled") is True, json.dumps(install, ensure_ascii=False))
+
+        png_bytes = bytes.fromhex(
+            "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"
+            "0000000b49444154789c636000020000050001a5f645400000000049454e44ae426082"
+        )
+        filename = "v3.0.095-quota-failure-" + uuid.uuid4().hex[:8] + ".png"
+        page.locator("#hubLibraryInput").set_input_files({
+            "name": filename,
+            "mimeType": "image/png",
+            "buffer": png_bytes
+        })
+        page.wait_for_function(
+            "() => (window.__tve095QuotaFault && window.__tve095QuotaFault.hits === 1) && document.getElementById('toast')?.textContent.includes('スキップ')",
+            timeout=20000
+        )
+        fault = page.evaluate("""() => ({
+          hits: window.__tve095QuotaFault.hits,
+          attemptedKey: window.__tve095QuotaFault.attemptedKey,
+          errorName: window.__tve095QuotaFault.errorName,
+          messages: window.__tve095ToastMessages || [],
+          finalToast: document.getElementById('toast')?.textContent || ''
+        })""")
         record(
-            "実IndexedDB書き込みでQuotaExceededErrorを発生",
-            native_result.get("completed") is False and native_result.get("errorName") == "QuotaExceededError",
-            json.dumps(native_result, ensure_ascii=False)
+            "素材追加UI経由でQuotaExceededErrorがsaveBlobの失敗経路へ伝わる",
+            fault["hits"] == 1 and fault["errorName"] == "QuotaExceededError" and
+            any("素材を保存できませんでした" in message for message in fault["messages"]),
+            json.dumps(fault, ensure_ascii=False)
         )
 
-        retained = page.evaluate("""async args => {
+        persisted = page.evaluate("""async args => {
           const db = await new Promise((resolve, reject) => {
             const req = indexedDB.open('TextVideoEditerAssets', 8);
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
           });
-          const values = await new Promise((resolve, reject) => {
-            const tx = db.transaction('blobs', 'readonly');
-            const store = tx.objectStore('blobs');
-            const baselineRequest = store.get(args.baselineKey);
-            const failureRequest = store.get(args.failureKey);
-            const largeRequest = store.get(args.largeKey);
-            const result = {};
-            baselineRequest.onsuccess = () => result.baseline = baselineRequest.result || null;
-            failureRequest.onsuccess = () => result.failure = failureRequest.result || null;
-            largeRequest.onsuccess = () => result.large = largeRequest.result || null;
+          const result = await new Promise((resolve, reject) => {
+            const tx = db.transaction(['blobs','assetLibrary'], 'readonly');
+            const blobStore = tx.objectStore('blobs');
+            const assetStore = tx.objectStore('assetLibrary');
+            const baselineRequest = blobStore.get(args.baselineKey);
+            const failedRequest = args.failedKey ? blobStore.get(args.failedKey) : null;
+            const assetsRequest = assetStore.getAll();
+            const values = {};
+            baselineRequest.onsuccess = () => values.baseline = baselineRequest.result || null;
+            if (failedRequest) failedRequest.onsuccess = () => values.failedBlob = failedRequest.result || null;
+            assetsRequest.onsuccess = () => values.assets = assetsRequest.result || [];
             tx.oncomplete = async () => {
-              const baseline = result.baseline;
               db.close();
               resolve({
-                baselineExists: !!baseline,
-                baselineText: baseline ? await baseline.text() : '',
-                helperFailureExists: !!result.failure,
-                largeRecordExists: !!result.large
+                baselineExists: !!values.baseline,
+                baselineText: values.baseline ? await values.baseline.text() : '',
+                failedBlobExists: !!values.failedBlob,
+                importedMetadataExists: (values.assets || []).some(row => String(row.name || '') === args.filename)
               });
             };
             tx.onerror = () => reject(tx.error || new Error('verification read failed'));
             tx.onabort = () => reject(tx.error || new Error('verification read aborted'));
           });
-          return values;
-        }""", {"baselineKey":baseline_key,"failureKey":failure_key,"largeKey":large_key})
+          return result;
+        }""", {
+            "baselineKey": baseline_key,
+            "failedKey": fault["attemptedKey"],
+            "filename": filename
+        })
         record(
-            "容量不足後も既存Blobを保持し書込み失敗レコードを作らない",
-            retained.get("baselineExists") is True and retained.get("baselineText") == "preserve-this-baseline" and
-            retained.get("helperFailureExists") is False and retained.get("largeRecordExists") is False,
-            json.dumps(retained, ensure_ascii=False)
+            "容量エラー後にBlob・素材メタデータを登録せず、既存Blobを保持",
+            persisted["baselineExists"] is True and
+            persisted["baselineText"] == "preserve-this-baseline" and
+            persisted["failedBlobExists"] is False and
+            persisted["importedMetadataExists"] is False,
+            json.dumps(persisted, ensure_ascii=False)
         )
-        record("quota試験で未処理JavaScript例外なし", len(errors) == 0, "; ".join(errors) or "no page errors")
-        try:
-            cdp.send("Storage.clearDataForOrigin", {"origin": page.evaluate("() => location.origin"), "storageTypes":"indexeddb"})
-        except Exception:
-            pass
+        record(
+            "quota障害のUI操作で未処理JavaScript例外なし",
+            len(errors) == 0,
+            "; ".join(errors) or "no uncaught page errors"
+        )
     finally:
         context.close()
         shutil.rmtree(profile, ignore_errors=True)

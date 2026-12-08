@@ -1,91 +1,66 @@
-# HTTPS受け入れテスト
+# 試験・受け入れ確認ガイド
 
-## V3.0.094 編集画面・共通リンク同期
+この文書は、現在の受け入れ試験、残っている試験、過去バージョンの試験方法を整理します。各試験の詳細結果は reports/ に保管します。
 
-- 編集画面の中央保存経路からプロジェクトitemと共通linksの関係をデバウンス同期する。
-- 同期はphase2 / completedの移行記録が存在するプロファイルのみ有効。未移行プロファイルでは共通DBへ書き込まない。
-- items と links の単一トランザクションで更新し、labelIds・folderId・favorite等の既存プロジェクト管理情報を保持する。
-- 共通linksが有効な場合、素材使用先レポートに共通リポジトリのプロジェクト名を表示する。
-- 素材Blob・サムネイル・プロジェクト本文・自動保存・復旧データ・編集履歴は従来DBに残す。
-- 静的検査ではHTML内ID重複、JavaScript構文、必須同期フック、index.htmlと最新本体の一致を確認する。
-- Chromium 159.0.8154.6 の実ブラウザー試験：**18 / 18 成功、失敗0件**。未移行／移行済みの新規一時プロファイルで、旧DB保存、共通item登録、実UIからのプロジェクト作成・素材追加、uses link同期、プロジェクト管理情報保持、他relation保持、使用先照会、ghost link抑止、素材解除、Undo / Redo、再読み込み後の保持を検証。
-- [受け入れ試験実行ログ・JSON Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/47994844038)
-- 試験の一時プロファイルはジョブ終了時に削除。既存ユーザーデータや実ユーザープロファイルは使用していない。
-- 複数タブ競合、DBブロック／書込み失敗／再試行、Safari／Firefox、スマートフォン表示、実データ移行は引き続き未実施。
+## 1. 現行版 V3.0.094
 
-## V3.0.093 共通素材管理ブリッジ・静的検証
+### 完了した隔離Chromium試験
 
-- バックアップ確認付きメタデータ移行が完了したプロファイルだけ、素材管理ブリッジを有効化。
-- 素材名・favorite・tags・folderId・各種メタデータの読み書きを共通itemsと接続。素材フォルダー作成・名前変更・親移動・削除を共通foldersと接続。
-- 素材Blob・サムネイル実体・プロジェクト本文・自動保存・復旧データは既存TextVideoEditerAssetsから移動しない。
-- 未移行プロファイルは従来assetLibrary / assetFoldersを使い続ける。
-- GitHub Actions：HTML 7件、静的ID 3,773件、重複0件、インラインJavaScript 52ブロックの構文検査成功。Pagesデプロイ成功。
-- 実ブラウザーの移行済み／未移行切替、IndexedDB CRUD、別タブ競合、フォルダー削除、PC／スマートフォン表示は未検証。実ユーザーデータの初回移行は実施していない。
+- 結果：**18 / 18成功、失敗0件**
+- 実行環境：Chromium 159.0.8154.6（Playwright）
+- 実行方法：新規の一時ユーザープロファイルを未移行／移行済みの2種類作成。
+- 主な確認：未移行時の旧保存経路維持、移行済み時の共通素材item登録、編集画面からのプロジェクト作成・素材追加、共通 uses link同期、既存管理属性と別relationの保持、使用先照会、ghost link抑止、素材解除、Undo／Redo、再読み込み後の本文・Blob・link維持。
+- 一時プロファイルはジョブ終了時に削除。実ユーザーデータは使用していません。
 
-## V3.0.092 UI統一変更・静的検証
-## 公開ページ
+[実行ログ・JSON Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/47994844038)  
+[試験結果レポート](./reports/V3.0.094_static_validation_2026-12-08.md)
 
-- 本体アプリ: https://show928.github.io/TextVideoEditerV3/
-- 受け入れテスト案内: https://show928.github.io/TextVideoEditerV3/acceptance-tests.html
-- 完全試験: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
-- 最新の受け入れ結果: [V3.0.090 ブラウザー受け入れ試験結果](./reports/V3.0.090_acceptance_2026-12-08.md)
+### 未完了の受け入れ試験
 
-`main` への直接コミットのみで更新します。ブランチやPRは使いません。GitHub Actionsが最新のバージョン別HTMLを `index.html` に同期してから公開します。`index.html` の同期だけのコミットはループ防止のためworkflowのpush対象外です。GitHub Actionsの **Deploy browser acceptance test to GitHub Pages** で実行結果を確認できます。
+1. 複数タブから同一プロジェクトを編集した場合の競合・更新順序。
+2. 共通DBのblocked、transaction abort、書込み失敗、容量不足（QuotaExceededError）と再試行。
+3. Safari／FirefoxでのIndexedDB・Web Locks・画面動作。
+4. スマートフォンでの編集画面・使用先表示・幅320pxのレイアウト。
+5. 実ユーザーデータの棚卸しと初回メタデータ移行（明示確認・完全バックアップの後に限る）。
 
-## V3.0.092 UI統一変更・静的検証
+### 再試験時の基本手順
 
-- プロジェクト画面・素材ライブラリに同じ複数選択モードの開始／終了操作を追加。通常時は選択チェックボックスを隠し、選択モード時のみ一括操作バーを表示。
-- 素材ライブラリに現在階層のサブフォルダーをカードで表示し、クリックで既存パンくず／フォルダーフィルターへ連動して移動できるようにした。
-- フォルダーツリーは補助ナビゲーションとして折りたたみ式ファイル操作内に残した。
-- GitHub Actions：HTML 6件、静的ID 3,016件、重複0件、インラインJavaScript 42ブロックの構文検査成功。Pagesデプロイも成功。
-- 実ブラウザー受け入れは未実施。PC／スマートフォン表示、クリック、タッチ、キーボード操作は引き続き確認対象。
+- 本番とは分離した新規ブラウザープロファイルを使用する。
+- テスト対象プロジェクト・素材はダミーデータを使う。
+- IndexedDBの書込み前後で items、links、旧DBの本文・Blobを照合する。
+- 実行結果、ブラウザー／OS、プロファイルの状態、失敗内容をJSONまたはログに残す。
+- 試験終了後にテスト用プロファイルを破棄する。
+- 実ユーザーデータの移行・削除は、受け入れ試験とは分離し、事前バックアップと利用者の明示操作なしに行わない。
 
-## V3.0.091 静的検証記録
+## 2. V3.0.090 バックアップ・復元の隔離試験
 
-[静的検証・公開記録](./reports/V3.0.091_static_validation_2026-12-08.md)：HTML 4件、静的ID 1,510件、重複0件、JavaScript 22ブロック構文エラー0件。GitHub Pages公開ワークフローも成功。新しいバックアップゲートの実ブラウザー操作は未実施。
+- 結果：**7 / 7成功、失敗0件**（2026-12-08）。
+- 対象：TextVideoEditerAcceptanceTest_ で始まるテスト専用IndexedDB。
+- 主な確認：実IndexedDB置換、Date／Set／Map／TypedArray／Blob復元、keyPath不一致の書込み前拒否、同一DB複数Storeの原子性、複数DB失敗後のロールバック、Web Locks shared／exclusive競合、ページ再読み込み後のジャーナル復旧。
+- 2回目のユーザー提供レポートでは dbNames: [] を確認し、試験用DBの後片付け完了と判断しています。
 
-## V3.0.091 アプリ本体の変更
+[V3.0.090 試験結果](./reports/V3.0.090_acceptance_2026-12-08.md)  
+[旧復元試験ページ](https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html)
 
-- V3.0.089を直接の基準にしたアプリ本体です。V3.0.090は受け入れ試験専用で、本体コードの更新版ではありません。
-- 共通管理DBへの初回メタデータ登録前に、.tvebackupを生成し、既存の専用検証器でCRC・manifest・全DB Store・レコード・Blob参照を検証します。
-- バックアップ生成前後で移行元の指紋を再照合し、作成中に対象が変化した場合は登録を止めます。
-- ダウンロード後に利用者が端末保存を確認し、さらにメタデータ登録内容を確認するまで登録ボタンは有効になりません。
-- プロジェクト本文・素材Blob・自動保存・復旧データの移動・削除は行いません。共通DBへの追加は既存の単一readwriteトランザクションで行います。
-- ブラウザー実操作での新しい移行フローの受け入れ試験は、まだ実施していません。
+この試験はV3.0.089から抽出した復元関数をテスト専用DBで実行したもので、実ユーザーデータや本番DBの復元を意味しません。Web Locksの競合はWorkerによる別実行コンテキスト試験で、実際の複数タブ試験ではありません。OS強制終了・電源断も再現していません。
 
-## V3.0.090 完全試験
+## 3. 過去バージョンの静的検証
 
-1. 完全試験ページをHTTPSで開く。
-2. 実行環境欄で安全なコンテキスト、IndexedDB、Web Locks、Dedicated Workerが利用可能か確認する。
-3. 「実IndexedDB・Web Locks試験を実行」を押す。
-4. 各試験の合否を確認し、JSONレポートを保存する。
-5. 「ページ再読み込み復旧試験」を実行し、再読み込み後の結果を確認する。
-6. 「このテストの一時DBを削除」でテストDBを削除する。
+- [V3.0.091 静的検証](./reports/V3.0.091_static_validation_2026-12-08.md)
+- [V3.0.092 静的検証](./reports/V3.0.092_static_validation_2026-12-08.md)
+- [V3.0.093 静的検証](./reports/V3.0.093_static_validation_2026-12-08.md)
+- [V3.0.094 静的検証・受け入れ結果](./reports/V3.0.094_static_validation_2026-12-08.md)
 
-## 2026-12-08 実行結果
+## 4. 安全範囲
 
-ユーザーから提供されたGitHub Pages上のブラウザー実行レポート2件で、いずれも **7項目成功 / 7項目、失敗0件** を確認しました。2回目のレポートでは `dbNames: []` となっており、ページ側の削除処理の仕様と照合してテスト用DBの後片付け完了と判断しました。
+- V3.0.090の復元試験は専用プレフィックスのDBだけを操作します。本番DB（TextVideoEditerAssets、TextVideoEditerRepository、TextVideoEditerRestoreJournal）は対象外です。
+- V3.0.094の受け入れ試験は新規一時プロファイルを使用し、実ユーザープロファイルや実ユーザーデータは使用していません。
+- 静的検査や隔離試験の成功を、実ユーザーデータ移行・すべてのブラウザーでの動作保証と同一視しません。
+- 本番の初回メタデータ移行は、読み取り専用棚卸し、完全バックアップ作成・検証・端末保存確認、対象内容の確認、利用者の明示操作を必須とします。
 
-| 検証項目 | 結果 |
-|---|---|
-| 実IndexedDB置換とDate・Set・Map・TypedArray・Blob復元 | 成功 |
-| keyPath不一致時の書込み前拒否 | 成功 |
-| 同一DBの複数Store置換の原子性 | 成功 |
-| 2つ目のDB復元失敗後の複数DBロールバック | 成功 |
-| Web Locks shared / exclusive競合 | 成功 |
-| テストDB以外の隔離 | 成功 |
-| ページ再読み込み後の退避データ復元 | 成功 |
+## 5. 関連文書
 
-## 安全性と制限
-
-- 操作対象のDB名は `TextVideoEditerAcceptanceTest_` で始まる名前に限定。関数呼び出し直前にも検査します。
-- テストページのスクリプトはIIFE内に隔離し、復元関数をグローバル公開しません。
-- アプリ本番DB（`TextVideoEditerAssets`、`TextVideoEditerRepository`、`TextVideoEditerRestoreJournal`）は開きません。
-- 複数DBロールバックはV3.0.089の単一DB復元関数と退避スナップショットを使った受け入れテスト用手順です。アプリ全体の起動復旧コーディネーターや実ユーザーデータの復元を保証しません。
-- Web Locks試験はWorkerによる別実行コンテキスト競合です。実際の2ブラウザータブを使った検証とは異なります。
-- 再読み込み試験はページ再読み込みのシミュレーションです。OSの強制終了・電源断を再現しません。
-- 今回の成功はテスト専用DBでのブラウザー受け入れ結果です。本番アプリDBと実ユーザーデータの復元は対象外です。
-
-## 基礎スモークテスト
-
-トップページではHTTPS、IndexedDB、Blob、Web Locks等の基本API確認も行えます。
+- [ドキュメント一覧](./docs/README.md)
+- [現行の開発状況](./docs/current/status.md)
+- [継続実装計画](./docs/current/living-plan.md)
+- [開発継続ルール](./docs/current/development-rules.md)

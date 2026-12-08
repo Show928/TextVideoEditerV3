@@ -1,5 +1,7 @@
 # TextVideoEditer タイトル・プロジェクト・素材管理 実装計画
 
+> 現行の継続管理用正本です。過去時点の文書は docs/archive/living-plan-snapshots/ に保存し、今後の更新はこのファイルへ追記します。
+
 - 文書種別：継続管理する実装計画（Living Plan）
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer

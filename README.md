@@ -1,45 +1,40 @@
 # TextVideoEditerV3
 
-TextVideoEditer の本体アプリとブラウザー受け入れテストを公開しています。
+TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー受け入れ試験記録を管理するリポジトリです。
 
-## GitHub Pages
+## 公開アプリ
 
-- 本体アプリ（常に最新）: https://show928.github.io/TextVideoEditerV3/
-- 受け入れテスト案内: https://show928.github.io/TextVideoEditerV3/acceptance-tests.html
-- V3.0.090 復元受け入れテスト: https://show928.github.io/TextVideoEditerV3/TextVideoEditer_RecoveryAcceptanceTest_V3.0.090.html
+- **最新版（V3.0.094）**: https://show928.github.io/TextVideoEditerV3/
+- [V3.0.094 バージョン別HTML](./TextVideoEditer_Ver.3.0.094_EditorRepositoryLinks.html)
+- [受け入れテスト案内](https://show928.github.io/TextVideoEditerV3/acceptance-tests.html)
 
-`main` へ直接コミットする運用です。作業用ブランチ・PRは使いません。`TextVideoEditer_Ver.*.html` のうち最も新しいバージョンをGitHub Actionsが `index.html` に同期してから公開します。`index.html` だけの同期コミットは再実行ループを避けるためデプロイ対象から除外します。
+## 開発ドキュメント
 
-## アプリ本体
+- [ドキュメント一覧・読み方](./docs/README.md)
+- [現行の開発状況](./docs/current/status.md)
+- [継続実装計画（Living Plan）](./docs/current/living-plan.md)
+- [開発継続ルール](./docs/current/development-rules.md)
+- [V3.0.094 リリース実装計画](./docs/releases/V3.0.094/implementation-plan.md)
 
-- [開発状況整理（V3.0.094）](./docs/TextVideoEditer_開発状況整理_V3.0.094.md)
-- [最新のTextVideoEditer（index.html）](./)
-- [バージョン別HTML V3.0.094](./TextVideoEditer_Ver.3.0.094_EditorRepositoryLinks.html)
-- [V3.0.094 静的検証記録](./reports/V3.0.094_static_validation_2026-12-08.md)
-- [タイトル・プロジェクト・素材管理の継続計画](./docs/TextVideoEditer_タイトル・プロジェクト・素材管理_V3.0.094.md)
-- [V3.0.094 実装計画](./docs/TextVideoEditer_V3.0.094_Implementation_Plan.md)
-- 編集画面から共通リポジトリのプロジェクト素材リンクを同期し、使用先レポートも共通リンクから参照します。素材Blobやプロジェクト本文は従来DBに残します。
+## テスト・記録
 
-## 更新履歴
+- [試験方法と未検証項目](./TESTING.md)
+- [受け入れ試験・静的検証レポート一覧](./reports/README.md)
+- [更新履歴](./CHANGELOG.md)
 
-[CHANGELOG.md](./CHANGELOG.md) にバージョンごとの変更内容を記録します。更新時はチャットでも、バージョン・変更点・検証状況をお知らせします。
+## 最新の検証状況
 
-## 最新の試験結果
+- V3.0.094 静的検証：成功。
+- V3.0.094 隔離Chromium受け入れ試験：18 / 18成功、失敗0件。
+- V3.0.090 バックアップ復元受け入れ試験：7 / 7成功、失敗0件。
+- 実ユーザーデータの初回移行：未実施。
+- 複数タブ競合、DB障害時の再試行、Safari／Firefox、スマートフォンの試験：未完了。
 
-**V3.0.094 静的検査成功。隔離Chromium受け入れ試験も18 / 18成功（2026-12-08）。実ユーザーデータの移行は未実施です。**
+詳細は[現行の開発状況](./docs/current/status.md)と[検証レポート一覧](./reports/README.md)を参照してください。
 
-[静的検証・ブラウザー試験記録](./reports/V3.0.094_static_validation_2026-12-08.md)
+## Git運用
 
-[実ブラウザー受け入れ試験実行ログ・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/47994844038)
-
-**V3.0.090 ブラウザー受け入れ試験：7 / 7 成功、失敗0件（2026-12-08）。テスト用DBの後片付けも完了。**
-
-[試験結果の詳細](./reports/V3.0.090_acceptance_2026-12-08.md)
-
-## テストDBの安全範囲
-
-テストページが作成・変更・削除する IndexedDB は `TextVideoEditerAcceptanceTest_` で始まるものに限定しています。復元関数の呼び出し前にもプレフィックスを検査します。
-
-## 注意
-
-受け入れテストはV3.0.089から抽出した復元関数を専用DBで動かす隔離試験です。実際のユーザーデータや本番アプリのDBを復元するものではありません。OS強制終了・電源断試験や全ブラウザー互換性の保証も含みません。詳細は [TESTING.md](./TESTING.md) を参照してください。
+- main へ直接コミットします。作業用ブランチとPull Requestは使用しません。
+- index.html は常に最新のバージョン別アプリ本体と一致させます。
+- バージョン別HTMLは履歴として保持します。
+- ドキュメントのみの更新ではアプリの実行コードを変更しません。

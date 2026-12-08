@@ -210,9 +210,9 @@ V3.0.090の復元受け入れテストは別途 **7 / 7成功、失敗0件**。�
 
 - アプリ本体：https://show928.github.io/TextVideoEditerV3/
 - GitHubリポジトリ：https://github.com/Show928/TextVideoEditerV3
-- V3.0.094実装計画：`docs/TextVideoEditer_V3.0.094_Implementation_Plan.md`
-- 継続管理型の実装計画：`docs/TextVideoEditer_タイトル・プロジェクト・素材管理_V3.0.094.md`
-- 開発継続ルール：`docs/TextVideoEditer_開発継続ルール_V3.0.094.md`
+- V3.0.094実装計画：`docs/releases/V3.0.094/implementation-plan.md`
+- 継続管理型の実装計画：`docs/current/living-plan.md`
+- 開発継続ルール：`docs/current/development-rules.md`
 - 静的検証・ブラウザー試験記録：`reports/V3.0.094_static_validation_2026-12-08.md`
 - 更新履歴：`CHANGELOG.md`
 - テスト手順：`TESTING.md`

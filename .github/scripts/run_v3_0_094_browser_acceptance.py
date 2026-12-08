@@ -467,7 +467,7 @@ def run_migrated_profile(playwright, app_url):
         redo_state=read_link_state(page,project["id"],asset_id,other_relation_id,ghost_id)
         record("Redoでusesリンクを再削除",redo_state["link"] is None,json.dumps({"linkExists":bool(redo_state["link"])},ensure_ascii=False))
 
-        page.locator('[data-cut-library-scope="shared"]').click()
+        switch_library_scope(page, "shared")
         page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').wait_for(state="visible",timeout=20000)
         page.locator('#cutSharedLibraryList [data-cut-shared-add="'+asset_id+'"]').dispatch_event("click")
         page.wait_for_timeout(2500)

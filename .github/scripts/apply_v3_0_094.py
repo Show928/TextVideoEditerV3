@@ -330,7 +330,7 @@ usage_function = r'''async function showLibraryUsageReport(){
 }'''
 source = source[:usage_start] + usage_function + source[usage_end:]
 
-for token in ["syncProjectLinks","scheduleProjectLinkSync","flushProjectLinkSync","getUsageByAsset","scheduleProjectLinkSync(state.project)"]:
+for token in ["syncProjectLinks","scheduleProjectLinkSync","flushProjectLinkSync","getUsageByAsset","scheduleProjectLinkSync?.(state.project)"]:
     if token not in source:
         raise RuntimeError("V3.0.094 implementation missing " + token)
 if source.count("3.0.094") < 6:

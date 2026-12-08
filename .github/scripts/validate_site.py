@@ -79,7 +79,7 @@ if not index_path.exists() or index_path.read_text(encoding="utf-8") != latest_s
     raise SystemExit("index.html does not exactly match latest app: " + latest_path.name)
 
 if latest_version >= (3, 0, 94):
-    required = ["syncProjectLinks", "scheduleProjectLinkSync", "flushProjectLinkSync", "getUsageByAsset", "scheduleProjectLinkSync(state.project)"]
+    required = ["syncProjectLinks", "scheduleProjectLinkSync", "flushProjectLinkSync", "getUsageByAsset", "scheduleProjectLinkSync?.(state.project)"]
     missing = [item for item in required if item not in latest_source]
     if missing:
         raise SystemExit("V3.0.094 editor/common links are incomplete: " + ", ".join(missing))

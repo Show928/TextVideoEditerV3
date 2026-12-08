@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101117" id="themeColorMeta">
-<meta name="application-name" content="TextVideoEditer Ver.3.0.094">
+<meta name="application-name" content="TextVideoEditer Ver.3.0.095">
 <script>
 /* テーマは描画前に復元し、初回表示のフラッシュとボタン状態のずれを防ぐ。 */
 (function(){
@@ -76,7 +76,7 @@
 })();
 </script>
 
-<title>TextVideoEditer Ver.3.0.094</title>
+<title>TextVideoEditer Ver.3.0.095</title>
 <style>
 :root{
  color-scheme:dark;--bg:#101117;--panel:#1c1d27;--panel2:#20212c;--panel3:#272936;--stage:#171821;--border:rgba(255,255,255,.09);--line:rgba(255,255,255,.075);--text:#f0f0f7;--muted:#8e91a5;--muted2:#b8bbca;--accent:#c9ff72;--accent2:#8fe5c1;--violet:#b6a5ff;--orange:#ffb87d;--danger:#ff887f;--shadow:0 22px 60px rgba(0,0,0,.24);--header-bottom-shadow:rgba(0,0,0,.42);--page-background:radial-gradient(ellipse at 8% -3%,rgba(150,133,255,.12),transparent 30rem),radial-gradient(ellipse at 100% 18%,rgba(151,255,200,.06),transparent 28rem),var(--bg);--mode-panel-bg:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.018));--card-bg:rgba(255,255,255,.022);--accent-contrast:#171b12;--primary-ink:#15190e;--clip-main-bg:linear-gradient(110deg,#d1fa8e,#a4d96b);--clip-main-color:#172012;--accent-glider:linear-gradient(145deg,#d4ff91,#b8f16b);--accent-glider-shadow:rgba(177,242,105,.13);--accent-glider-inset:rgba(255,255,255,.65);--accent-soft:rgba(201,255,114,.1);--accent-selected-bg:rgba(201,255,114,.07);--brand-glow:rgba(201,255,114,.12);--violet-soft:rgba(182,165,255,.12);--violet-soft-strong:rgba(182,165,255,.13);--violet-line:rgba(182,165,255,.42);--orange-soft:rgba(255,184,125,.12);--clip-border:rgba(255,255,255,.15);--clip-handle-bg:rgba(255,255,255,.35);--accordion-panel-bg:linear-gradient(145deg,rgba(40,42,56,.99),rgba(19,20,29,.995));--accordion-panel-border:rgba(230,255,197,.13);--transition-zoom-bg:rgba(10,11,18,.18);--r-xl:26px;--r-lg:18px;--r-md:12px;
@@ -52129,7 +52129,7 @@ async function exportFullApplicationBackup(options={}){
   const repo=databases.find(db=>db.name==='TextVideoEditerRepository');
   const countStore=(db,name)=>Number(db?.stores?.find(store=>store.name===name)?.recordCount)||0;
   const manifest={
-   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.094',exportedAt:new Date().toISOString(),
+   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.095',exportedAt:new Date().toISOString(),
    consistency:{activeProjectFlushed:!!(projectEditorActive&&state.project),projectSaveQueueDrained:true,projectDataEngineFlushed:true,activeProjectHistoryFlushed:!!state.project?.id},
    databases,repositoryDatabaseIncluded:!!repositoryDb,
    localStorage:{path:'local-storage/app-keys.json',entryCount:localEntries.length,prefixes:['textvideoediter.','tve.']},
@@ -52204,7 +52204,7 @@ function fullBackupCompareVersions(left,right){const a=fullBackupVersionParts(le
 async function validateFullBackupPackage(file){
  const archive=await readFullBackupZip(file),manifest=archive.manifest,entries=archive.entries,warnings=[];
  if(!manifest||manifest.format!==TVE_FULL_BACKUP_FORMAT||manifest.packageVersion!==1)throw new Error('対応していない全体バックアップ形式です');
- const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.094');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
+ const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.095');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
  if(!Number.isInteger(Date.parse(manifest.exportedAt||'')))throw new Error('書き出し日時が不正です');
  if(!Array.isArray(manifest.databases)||!manifest.databases.length)throw new Error('データベース一覧がありません');
  const databaseNames=new Set(),storePaths=new Set(),binaryRefs=new Set(),expectedEntries=new Set(['manifest.json']);let databaseRecordCount=0,binaryBytes=0,binaryCount=0,storeCount=0,unknownStoreCount=0;
@@ -53051,7 +53051,7 @@ const TextVideoEditerHubLabels = (() => {
 })();
 window.TextVideoEditerHubLabels = TextVideoEditerHubLabels;
 
-/* V3.0.094 — Common repository bridge for asset management metadata.
+/* V3.0.095 — Common repository bridge for asset management metadata.
  * Activation requires a completed phase-2 migration report. The legacy database
  * remains the physical Blob/project-data store. No Blob data is copied here.
  */
@@ -53373,7 +53373,7 @@ const TextVideoEditerAssetHubOrganization = (() => {
   return {active:!!state.active,assetCount:state.items.size,folderCount:state.folders.filter(row => !row.isDeleted).length,migratedAt:state.migratedAt || ''};
  }
 
-/* V3.0.094 — editor project-to-asset relationships in the common repository.
+/* V3.0.095 — editor project-to-asset relationships in the common repository.
  * Only completed phase-2 migrations are eligible. Legacy project documents,
  * asset records, Blob data, autosaves and recovery records remain untouched.
  */
@@ -53381,9 +53381,45 @@ const projectItemKey = id => 'project:' + encodeURIComponent(String(id == null ?
 const projectAssetLinkKey = (projectId, assetId) =>
  'link:' + encodeURIComponent(String(projectId)) + ':' + encodeURIComponent(String(assetId));
 const projectLinkSyncTimers = new Map();
+const projectLinkSyncRetryTimers = new Map();
 const projectLinkSyncPending = new Map();
 const projectLinkSyncRunning = new Map();
 const projectLinkSyncSignatures = new Map();
+const projectLinkSyncRetryAttempts = new Map();
+const PROJECT_LINK_SYNC_MAX_RETRIES = 3;
+const PROJECT_LINK_SYNC_RETRY_DELAYS = [400, 1200, 3000];
+
+function clearProjectLinkSyncRetryTimer(id) {
+ const timer = projectLinkSyncRetryTimers.get(id);
+ if (timer) clearTimeout(timer);
+ projectLinkSyncRetryTimers.delete(id);
+}
+
+function scheduleProjectLinkSyncRetry(id, prepared) {
+ const attempts = projectLinkSyncRetryAttempts.get(id) || 0;
+ if (attempts > PROJECT_LINK_SYNC_MAX_RETRIES) return false;
+ if (projectLinkSyncRetryTimers.has(id)) return true;
+ const delay = PROJECT_LINK_SYNC_RETRY_DELAYS[Math.max(0, attempts - 1)] || PROJECT_LINK_SYNC_RETRY_DELAYS[PROJECT_LINK_SYNC_RETRY_DELAYS.length - 1];
+ const timer = setTimeout(() => {
+  projectLinkSyncRetryTimers.delete(id);
+  const latest = projectLinkSyncPending.get(id);
+  if (!latest) return;
+  if (latest.signature !== prepared.signature) {
+   projectLinkSyncRetryAttempts.delete(id);
+   if (!projectLinkSyncTimers.has(id) && !projectLinkSyncRunning.has(id)) {
+    const nextTimer = setTimeout(() => {
+     projectLinkSyncTimers.delete(id);
+     void flushProjectLinkSync(id);
+    }, 250);
+    projectLinkSyncTimers.set(id, nextTimer);
+   }
+   return;
+  }
+  void flushProjectLinkSync(id);
+ }, delay);
+ projectLinkSyncRetryTimers.set(id, timer);
+ return true;
+}
 
 function projectLinkSyncSnapshot(project) {
  const projectId = String(project && project.id != null ? project.id : '');
@@ -53536,10 +53572,22 @@ function scheduleProjectLinkSync(project) {
  const prepared = projectLinkSyncSnapshot(project);
  if (!prepared) return false;
  const id = prepared.snapshot.id;
- if (projectLinkSyncSignatures.get(id) === prepared.signature && !projectLinkSyncPending.has(id)) return false;
+ const pending = projectLinkSyncPending.get(id);
+ if (pending && pending.signature !== prepared.signature) {
+  clearProjectLinkSyncRetryTimer(id);
+  projectLinkSyncRetryAttempts.delete(id);
+ } else if (pending && pending.signature === prepared.signature && projectLinkSyncRetryTimers.has(id)) {
+  return true;
+ } else if (pending && pending.signature === prepared.signature &&
+  (projectLinkSyncRetryAttempts.get(id) || 0) > PROJECT_LINK_SYNC_MAX_RETRIES &&
+  !projectLinkSyncRunning.has(id)) {
+  projectLinkSyncRetryAttempts.delete(id);
+ }
+ if (projectLinkSyncSignatures.get(id) === prepared.signature && !pending) return false;
  projectLinkSyncPending.set(id, prepared);
- if (projectLinkSyncTimers.has(id)) clearTimeout(projectLinkSyncTimers.get(id));
  if (projectLinkSyncRunning.has(id)) return true;
+ if (projectLinkSyncRetryTimers.has(id)) return true;
+ if (projectLinkSyncTimers.has(id)) clearTimeout(projectLinkSyncTimers.get(id));
  const timer = setTimeout(() => {
   projectLinkSyncTimers.delete(id);
   void flushProjectLinkSync(id);
@@ -53555,16 +53603,37 @@ async function flushProjectLinkSync(projectId) {
   clearTimeout(projectLinkSyncTimers.get(id));
   projectLinkSyncTimers.delete(id);
  }
+ clearProjectLinkSyncRetryTimer(id);
  if (projectLinkSyncRunning.has(id)) return projectLinkSyncRunning.get(id);
  const prepared = projectLinkSyncPending.get(id);
  if (!prepared) return {ok:true,skipped:true};
  projectLinkSyncPending.delete(id);
  const task = (async () => {
   const result = await syncProjectLinks(prepared.snapshot);
-  if (result.ok && result.active !== false) projectLinkSyncSignatures.set(id, prepared.signature);
-  else if (!result.ok && !projectLinkSyncPending.has(id)) {
-   projectLinkSyncPending.set(id, prepared);
-   try { OperationDiagnostics?.error?.('editor-common-project-links', new Error(result.reason || 'Common project links were not synchronized'), {projectId:id}); } catch {}
+  if (result.ok) {
+   if (result.active !== false) projectLinkSyncSignatures.set(id, prepared.signature);
+   const latest = projectLinkSyncPending.get(id);
+   if (latest && latest.signature === prepared.signature) projectLinkSyncPending.delete(id);
+   projectLinkSyncRetryAttempts.delete(id);
+  } else {
+   const latest = projectLinkSyncPending.get(id);
+   if (!latest || latest.signature === prepared.signature) {
+    const retryPrepared = latest || prepared;
+    if (!latest) projectLinkSyncPending.set(id, prepared);
+    const attempts = (projectLinkSyncRetryAttempts.get(id) || 0) + 1;
+    projectLinkSyncRetryAttempts.set(id, attempts);
+    const error = new Error(result.reason || 'Common project links were not synchronized');
+    try {
+     OperationDiagnostics?.error?.(
+      attempts <= PROJECT_LINK_SYNC_MAX_RETRIES ? 'editor-common-project-links-retry' : 'editor-common-project-links-retry-exhausted',
+      error,
+      {projectId:id,attempts,maxAttempts:PROJECT_LINK_SYNC_MAX_RETRIES + 1}
+     );
+    } catch {}
+    if (attempts <= PROJECT_LINK_SYNC_MAX_RETRIES) scheduleProjectLinkSyncRetry(id, retryPrepared);
+   } else {
+    projectLinkSyncRetryAttempts.delete(id);
+   }
   }
   return result;
  })();
@@ -53574,7 +53643,9 @@ async function flushProjectLinkSync(projectId) {
  } finally {
   if (projectLinkSyncRunning.get(id) === task) projectLinkSyncRunning.delete(id);
   const newer = projectLinkSyncPending.get(id);
-  if (newer && newer.signature !== prepared.signature && !projectLinkSyncTimers.has(id)) {
+  if (newer && newer.signature !== prepared.signature &&
+   !projectLinkSyncTimers.has(id) && !projectLinkSyncRetryTimers.has(id)) {
+   projectLinkSyncRetryAttempts.delete(id);
    const timer = setTimeout(() => {
     projectLinkSyncTimers.delete(id);
     void flushProjectLinkSync(id);
@@ -72146,7 +72217,7 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
    const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});
    if(!pkg?.archive||!(pkg.archive instanceof Blob))throw new Error('完全バックアップを作成できませんでした。プロジェクト保存状態と保存領域を確認してください。');
    const verified=await validateFullBackupPackage(pkg.archive);
-   if(verified?.manifest?.appVersion!=='3.0.094')throw new Error('バックアップのアプリバージョンが一致しません。');
+   if(verified?.manifest?.appVersion!=='3.0.095')throw new Error('バックアップのアプリバージョンが一致しません。');
    if(!verified.manifest.databases.some(database=>database.name==='TextVideoEditerAssets'))throw new Error('メインデータベースを含まないバックアップは利用できません。');
    const after=await TextVideoEditerRepositoryMigration.prepare();
    if(after.blocked||after.sourceFingerprint!==before.sourceFingerprint){
@@ -72514,5 +72585,5 @@ html[data-app-motion="off"] .hub-library-tools-chevron{transition:none!important
 <!-- V3.0.086: Add read-only whole-app backup validation, archive integrity checks and restore preview. -->
 <!-- V3.0.087: Add schema-locked full restore, separate IndexedDB recovery journal, pre-restore snapshot and startup rollback. -->
 <!-- V3.0.089: Hold a shared runtime lock in every active app tab; refuse restore unless an exclusive lock is immediately available. -->
-<!-- V3.0.094: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
+<!-- V3.0.095: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
 <!-- V3.0.083: Replace folder prompt/confirm interactions with a shared in-app dialog; add library location breadcrumbs and collapse folder/bulk operations under File Operations. -->

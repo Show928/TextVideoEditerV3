@@ -12,6 +12,7 @@ TextVideoEditer の本体アプリとブラウザー受け入れテストを公�
 
 ## アプリ本体
 
+- [開発状況整理（V3.0.094）](./docs/TextVideoEditer_開発状況整理_V3.0.094.md)
 - [最新のTextVideoEditer（index.html）](./)
 - [バージョン別HTML V3.0.094](./TextVideoEditer_Ver.3.0.094_EditorRepositoryLinks.html)
 - [V3.0.094 静的検証記録](./reports/V3.0.094_static_validation_2026-12-08.md)

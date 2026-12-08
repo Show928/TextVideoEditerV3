@@ -100,16 +100,18 @@ def install_abort_injector(page):
           const tx = window.__tve095OriginalTransaction.call(this, storeNames, mode, options);
           const names = Array.isArray(storeNames) ? storeNames : [storeNames];
           const fault = window.__tve095AbortFault;
-          if (fault && fault.remaining > 0 && mode === 'readwrite' &&
+          if (fault && mode === 'readwrite' &&
               names.includes('items') && names.includes('links')) {
             fault.attempts++;
-            fault.remaining--;
-            queueMicrotask(() => {
-              try {
-                tx.abort();
-                fault.aborted++;
-              } catch (_) {}
-            });
+            if (fault.remaining > 0) {
+              fault.remaining--;
+              queueMicrotask(() => {
+                try {
+                  tx.abort();
+                  fault.aborted++;
+                } catch (_) {}
+              });
+            }
           }
           return tx;
         };

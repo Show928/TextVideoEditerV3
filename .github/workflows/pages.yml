@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -24,6 +24,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+      - name: Apply pending V3.0.091 app release
+        run: python3 .github/scripts/apply_v3_0_091.py
+      - name: Validate HTML and inline JavaScript
+        run: python3 .github/scripts/validate_site.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact

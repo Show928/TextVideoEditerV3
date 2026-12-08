@@ -56,16 +56,40 @@ def start_server():
     thread.start()
     return server, thread, "http://127.0.0.1:" + str(server.server_port) + "/" + APP_FILE
 
-def wait_for_app(page, app_url):
-    page.goto(app_url, wait_until="domcontentloaded", timeout=90000)
-    page.wait_for_function(
-        "() => typeof openDB === 'function' && "
-        "typeof submitNewProject === 'function' && "
-        "!!document.getElementById('hubCreateProjectBtn') && "
-        "!!window.TextVideoEditerRepository && "
-        "!!window.TextVideoEditerAssetHubOrganization",
-        timeout=90000
-    )
+def wait_for_app(page, app_url, page_errors):
+    response = page.goto(app_url, wait_until="domcontentloaded", timeout=90000)
+    try:
+        page.wait_for_function(
+            "() => !!document.getElementById('hubCreateProjectBtn') && "
+            "!!window.TextVideoEditerRepository && "
+            "!!window.TextVideoEditerAssetHubOrganization",
+            timeout=45000
+        )
+    except PlaywrightTimeoutError:
+        diagnostic = page.evaluate("""() => ({
+          title: document.title,
+          readyState: document.readyState,
+          appView: document.body && document.body.dataset.appView,
+          bodyText: (document.body && document.body.innerText || '').slice(0,1200),
+          openDB: typeof openDB,
+          saveBlob: typeof saveBlob,
+          submitNewProject: typeof submitNewProject,
+          repositoryApi: !!window.TextVideoEditerRepository,
+          assetHubApi: !!window.TextVideoEditerAssetHubOrganization,
+          createProjectButton: !!document.getElementById('hubCreateProjectBtn'),
+          staticScriptCount: document.scripts.length,
+          scriptTypes: Array.from(document.scripts).map(node => node.type || 'classic')
+        })""")
+        REPORT["startupDiagnostics"] = {
+            "httpStatus": response.status if response else None,
+            "page": diagnostic,
+            "pageErrors": page_errors
+        }
+        try:
+            page.screenshot(path=str(REPORT_DIR / "V3.0.094_startup_failure.png"), full_page=True)
+        except Exception:
+            pass
+        raise RuntimeError("App bootstrap timed out: " + json.dumps(REPORT["startupDiagnostics"], ensure_ascii=False))
     page.wait_for_timeout(750)
 
 def launch_test_profile(playwright, app_url, label):
@@ -80,7 +104,7 @@ def launch_test_profile(playwright, app_url, label):
     page = context.pages[0] if context.pages else context.new_page()
     page_errors = []
     page.on("pageerror", lambda error: page_errors.append(str(error)))
-    wait_for_app(page, app_url)
+    wait_for_app(page, app_url, page_errors)
     names = page.evaluate("async () => (await indexedDB.databases()).map(row => row.name)")
     REPORT["isolatedProfiles"].append({
         "label": label,

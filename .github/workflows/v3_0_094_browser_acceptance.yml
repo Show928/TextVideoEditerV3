@@ -39,6 +39,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: V3.0.094-browser-acceptance-report
-          path: test-results/V3.0.094_browser_acceptance.json
+          path: test-results/
           if-no-files-found: warn
           retention-days: 14

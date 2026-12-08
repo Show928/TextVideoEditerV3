@@ -985,3 +985,34 @@ TextMusicEditer V0.0.084のタイトル画面にあるプロジェクト・素�
 - 一時プロファイルは終了時に削除。アプリHTML・DBスキーマ・既存ユーザーデータは変更なし。
 - 未完了：DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知、実ファイルインポート、Firefox／Safari、スマートフォン。
 
+
+
+---
+
+## V3.0.095 追補：DB blocked・容量エラー処理の受け入れ試験（2026-12-08）
+
+### DB blocked
+- GitHub Actions：[Run 48102387885](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)。
+- ブロッカー用の別ページで共通DB v1接続を保持し、テスト専用アプリコピーだけをDB_VERSION=2へ上げた状態でopenを試した。
+- 約11.7秒後に明示的なblockedエラーを返し、ブロッカー接続を閉じた後はopen失敗状態をリセットしてv2へ再接続することを確認。
+- 既存アプリ本体のDB_VERSIONやユーザープロファイルは変更していない。
+
+### 容量エラー
+- 素材ライブラリのファイル選択UIから実際にテストPNGを投入。
+- 一時プロファイルの `IDBObjectStore.put` へ `DOMException('QuotaExceededError')` を決定的に注入。
+- アプリの `saveBlob` 失敗分岐、容量不足通知、素材登録スキップを確認。
+- 事前保存した既存Blobは残り、失敗素材のBlob・assetLibraryレコードは作成されない。
+- ネイティブ容量割当を実際に枯渇させた試験ではない。Firefox／Safariのquota差異、正常系の実素材インポートは次の試験対象。
+
+### 試験結果・データ保護
+- **9 / 9成功、失敗0件**。
+- Artifact：[V3.0.095 storage failure report](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885/artifacts/16186937881)。
+- 一時プロファイル2つを削除。実ユーザープロファイル、本番DB、実データは未使用。
+- V3.0.095アプリ本体、index.html、DBスキーマは変更なし。試験コード・ワークフロー・文書のみを追加・調整。
+
+### 次段階
+1. 正常系の実ファイル選択・素材インポート・Blob保存・プレビュー生成E2E。
+2. Firefox／WebKitでDB blocked・transaction abort・quota失敗処理。
+3. スマートフォンと320px幅での操作・レスポンシブ確認。
+4. ネイティブ容量割当の実際の上限・回復試験は別設計とする。
+5. 実ユーザーデータ移行は引き続き棚卸し・完全バックアップ・明示操作を必須とする。

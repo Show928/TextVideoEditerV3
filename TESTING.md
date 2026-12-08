@@ -56,7 +56,7 @@
 ### 1.4 未完了・未検証の項目
 
 1. 同一プロジェクトを複数タブから同時更新する試験はV3.0.095で実施済み（5回の同時更新と後続更新の順序確認、6 / 6成功）。異なる端末・ブラウザー間は未検証。
-2. transaction abort後の上限付き再試行はV3.0.095で8 / 8確認済み。DB blocked、QuotaExceededError、DB接続拒否、恒久障害の利用者向け通知は未検証。
+2. transaction abort後の上限付き再試行はV3.0.095で8 / 8確認済み。DB blockedの12秒タイムアウトとブロック解除後の再接続も確認済み。QuotaExceededErrorは実UIの失敗処理を決定的注入で確認済み。ネイティブ容量上限の枯渇、DB接続拒否、恒久障害時の利用者向け通知は未検証。
 3. 実際のファイル選択UIからの素材インポート。
 4. 実際の初回メタデータ移行フロー。
 5. Firefox／Safari（WebKit）でのIndexedDB・Web Locks・画面動作。
@@ -89,6 +89,20 @@ V3.0.094のコード監査で、同一signatureの同期失敗時に自動再試
 3. 実際の初回メタデータ移行フロー。
 4. Firefox／Safari（WebKit）、スマートフォンでの動作。
 5. 実ユーザーデータの読み取り専用棚卸しと、バックアップ後の初回移行。
+
+### 1.9 V3.0.095 DB blocked・容量エラー処理の隔離Chromium試験
+
+- 結果：**9 / 9成功、失敗0件**。
+- 実行：GitHub Actions [Run 48102387885](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)。
+- Artifact：[V3.0.095-storage-failure-acceptance-report](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885/artifacts/16186937881)。
+- 環境：Playwright／Chromium 159.0.8154.6、新規の一時Chromiumプロファイル2つ。両プロファイルとも試験後に削除。
+- DB blocked試験：ブロッカー用ページが共通DB v1接続を保持し、テスト専用コピーだけDB_VERSIONを2へ上げてopenを試行。アプリの12秒タイムアウトが約11.7秒で明示エラーを返すこと、ブロッカー接続解除後にDB v2（folders／items／labels／links／migrationRuns）を再オープンできることを確認。
+- 容量エラー処理：素材ライブラリの実ファイル選択UI（`#hubLibraryInput`）からテストPNGを投入。テスト用プロファイル内で最初のlegacy `blobs` 書き込みにだけ `DOMException('QuotaExceededError')` を注入し、アプリの `saveBlob` 失敗分岐・利用者通知を確認。
+- 容量エラー後も事前保存した既存Blobは保持され、失敗したBlobと素材メタデータは作成されない。未処理JavaScript例外は0件。
+- **重要な制限：** QuotaExceededErrorはIndexedDB `IDBObjectStore.put` の境界へ決定的に注入したものです。ブラウザーのネイティブ容量割当を実際に使い切った試験ではありません。ネイティブ容量上限、Safari／Firefoxごとのquota挙動は別途検証が必要です。
+- DB blocked試験では実際の別ページ接続によるバージョン更新ブロックを使いましたが、DB_VERSIONを上げたのはテスト用コピーだけです。公開アプリ本体・ユーザープロファイル・本番DBは変更していません。
+
+詳細レポート：[V3.0.095 DB障害受け入れ試験](./reports/V3.0.095_storage_failure_acceptance_2026-12-08.md)。
 
 ### 1.8 V3.0.095 複数タブ同期競合の隔離試験
 

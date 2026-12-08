@@ -10,6 +10,11 @@
 - [V3.0.095同期再試行試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)
 - 2タブを同時起動する競合試験を追加。同一projectIdの異なる素材リンクで5回同時更新し、project itemとlinkの整合性・後続更新を確認：6 / 6成功、失敗0件。
 - [V3.0.095複数タブ同期試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)
+- 同じく隔離Chromium上で別タブによるIndexedDB version upgrade blockedを発生させ、12秒タイムアウトとブロック解除後の再接続を確認。
+- 素材ライブラリの実ファイル選択UIからQuotaExceededErrorを注入し、Blob／素材メタデータを作成せず、既存Blobを保持することを確認。9 / 9成功。
+- 容量不足はIDBObjectStore.put境界への決定的なQuotaExceededError注入で検証。ブラウザーのネイティブ容量上限を実際に使い切る試験は未実施。
+- [V3.0.095 DB障害受け入れ試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)
+- V3.0.095アプリ本体のHTML・DBスキーマは変更なし。今回の更新は受け入れ試験コード・文書のみ。
 
 ## V3.0.094 — 2026-12-08
 - 編集画面の中央保存経路から、共通リポジトリのプロジェクトitemと素材使用linksをデバウンス同期。

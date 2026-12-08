@@ -162,7 +162,7 @@ V3.0.090の復元受け入れテストは別途 **7 / 7成功、失敗0件**。�
 |---|---|---|
 | 高 | 複数タブから同一プロジェクトを編集した場合の競合・更新順序 | V3.0.095 隔離Chromium 6 / 6成功（5回同時更新） |
 | 高 | transaction abort後の上限付き再試行 | V3.0.095で隔離Chromium 8 / 8成功 |
-| 高 | 共通DB blocked・QuotaExceededError・容量不足時の挙動 | 未検証 |
+| 高 | 共通DB blocked・QuotaExceededError・容量不足時の挙動 | DB blockedタイムアウト／解除後再接続を確認。QuotaExceededError失敗経路は実UIで注入確認。ネイティブ容量上限枯渇は未検証 |
 | 中 | SafariでのIndexedDB・Web Locks・画面動作 | 未検証 |
 | 中 | FirefoxでのIndexedDB・Web Locks・画面動作 | 未検証 |
 | 中 | スマートフォンでの編集・素材使用先表示 | 未検証 |
@@ -199,7 +199,7 @@ V3.0.090の復元受け入れテストは別途 **7 / 7成功、失敗0件**。�
 ### Phase A：同期競合と障害時の復旧
 1. 複数タブ同時更新と最終item／link整合性：V3.0.095で5回実施、6 / 6成功。
 2. 同一タブ内のtransaction abort再試行：V3.0.095で8 / 8成功。
-3. DB blocked、QuotaExceededError、DB接続拒否、恒久障害時の利用者向け通知・回復を検証。
+3. DB blockedの12秒タイムアウトと解除後の再接続、素材追加UIでのQuotaExceededError失敗処理はV3.0.095で確認済み。ネイティブ容量枯渇・DB接続拒否・恒久障害時の利用者向け通知を検証。
 
 ### Phase B：ブラウザー・端末互換性
 1. Safari／FirefoxでIndexedDB・Web Locksを確認。
@@ -297,3 +297,35 @@ GitHub Actionsの[試験Run 47994844038](https://github.com/Show928/TextVideoEdi
 3. ファイルピッカーによる実素材インポート試験。
 4. Firefox／Safari・スマートフォン互換性試験。
 5. 実ユーザーデータの移行は読み取り棚卸し・完全バックアップ・明示確認まで引き続き実施しない。
+
+
+## 13. V3.0.095 DB blocked・容量エラー処理の受け入れ結果（2026-12-08）
+
+### 実行結果
+- GitHub Actions Run：[48102387885](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)。
+- Chromium 159.0.8154.6／Playwright、新規一時プロファイル2つ。
+- **9 / 9成功、失敗0件**。JSON Artifact ID：`16186937881`。
+
+### DB blocked
+- ブロッカー用の別ページで共通DB v1接続を保持。
+- DB_VERSIONを2へ変更したテスト用コピーでopenを試し、約11.7秒後に明示的なblockedエラーが返ることを確認。
+- ブロッカー接続解除後、open失敗状態がリセットされ、DB v2へ再接続できることを確認。
+- DB_VERSIONの変更はテスト用コピーだけ。公開アプリ本体のDB_VERSION・DBスキーマは変更していない。
+
+### QuotaExceededError失敗経路
+- 素材ライブラリの実ファイル選択UIからテストPNGを追加。
+- テストプロファイル内で最初のlegacy `blobs` の `IDBObjectStore.put` だけにQuotaExceededErrorを注入。
+- UIに容量不足通知が出て、素材追加はスキップ扱いとなることを確認。
+- 事前保存した既存Blobは維持。失敗したBlobと素材メタデータは作成されない。
+- JavaScript例外0件。
+
+**制限：** これはアプリのエラー処理を確認する決定的な障害注入試験であり、Chromiumのネイティブストレージ割当を実際に使い切る試験ではない。ネイティブquotaの消費・回復、Firefox／Safariでのquota差異は未検証。正常系でファイルを追加してプレビューまで完成する素材インポート試験も未完了。
+
+詳細：[V3.0.095 DB障害受け入れレポート](../reports/V3.0.095_storage_failure_acceptance_2026-12-08.md)。
+
+### 次の作業
+1. 正常系のファイル選択UIからの素材インポート・Blob保存・プレビュー生成をE2Eで確認。
+2. Firefox／WebKitでDB blocked、transaction abort、QuotaExceededErrorの挙動を確認。
+3. スマートフォンで素材追加・編集・使用先表示と幅320pxのレイアウトを確認。
+4. ネイティブ容量上限の実消費・quota回復が安定して再現できる試験方法を検討。
+5. 実ユーザーデータ移行は読み取り専用棚卸し・完全バックアップ・利用者の明示確認まで引き続き実施しない。

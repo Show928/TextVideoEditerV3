@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101117" id="themeColorMeta">
-<meta name="application-name" content="TextVideoEditer Ver.3.0.091">
+<meta name="application-name" content="TextVideoEditer Ver.3.0.092">
 <script>
 /* テーマは描画前に復元し、初回表示のフラッシュとボタン状態のずれを防ぐ。 */
 (function(){
@@ -76,7 +76,7 @@
 })();
 </script>
 
-<title>TextVideoEditer Ver.3.0.091</title>
+<title>TextVideoEditer Ver.3.0.092</title>
 <style>
 :root{
  color-scheme:dark;--bg:#101117;--panel:#1c1d27;--panel2:#20212c;--panel3:#272936;--stage:#171821;--border:rgba(255,255,255,.09);--line:rgba(255,255,255,.075);--text:#f0f0f7;--muted:#8e91a5;--muted2:#b8bbca;--accent:#c9ff72;--accent2:#8fe5c1;--violet:#b6a5ff;--orange:#ffb87d;--danger:#ff887f;--shadow:0 22px 60px rgba(0,0,0,.24);--header-bottom-shadow:rgba(0,0,0,.42);--page-background:radial-gradient(ellipse at 8% -3%,rgba(150,133,255,.12),transparent 30rem),radial-gradient(ellipse at 100% 18%,rgba(151,255,200,.06),transparent 28rem),var(--bg);--mode-panel-bg:linear-gradient(120deg,rgba(255,255,255,.045),rgba(255,255,255,.018));--card-bg:rgba(255,255,255,.022);--accent-contrast:#171b12;--primary-ink:#15190e;--clip-main-bg:linear-gradient(110deg,#d1fa8e,#a4d96b);--clip-main-color:#172012;--accent-glider:linear-gradient(145deg,#d4ff91,#b8f16b);--accent-glider-shadow:rgba(177,242,105,.13);--accent-glider-inset:rgba(255,255,255,.65);--accent-soft:rgba(201,255,114,.1);--accent-selected-bg:rgba(201,255,114,.07);--brand-glow:rgba(201,255,114,.12);--violet-soft:rgba(182,165,255,.12);--violet-soft-strong:rgba(182,165,255,.13);--violet-line:rgba(182,165,255,.42);--orange-soft:rgba(255,184,125,.12);--clip-border:rgba(255,255,255,.15);--clip-handle-bg:rgba(255,255,255,.35);--accordion-panel-bg:linear-gradient(145deg,rgba(40,42,56,.99),rgba(19,20,29,.995));--accordion-panel-border:rgba(230,255,197,.13);--transition-zoom-bg:rgba(10,11,18,.18);--r-xl:26px;--r-lg:18px;--r-md:12px;
@@ -3374,6 +3374,17 @@ html[data-app-motion="off"] .hub-library-search-summary-chevron{transition:none!
 }
 </style>
 
+<style id="tve-v3092-ui-unification">
+#hubProjectList[data-selection-mode="false"] .hub-project-select{display:none}
+#hubProjectList[data-selection-mode="true"] .hub-project-select{display:inline-flex}
+#hubAssetGrid[data-selection-mode="false"] .hub-asset-select{display:none}
+#hubAssetGrid[data-selection-mode="true"] .hub-asset-select{display:flex}
+.hub-library-bulkbar[hidden]{display:none!important}
+.hub-asset-grid[data-view-mode="list"] .hub-asset-folder-card{min-height:76px}
+.hub-asset-grid[data-view-mode="list"] .hub-asset-folder-card .hub-project-folder-open{min-height:76px;padding:10px 12px}
+.hub-asset-folder-card .hub-project-folder-open:hover{background:var(--panel2)}
+.hub-asset-folder-card .hub-project-folder-open:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+</style>
 </head>
 <body class="project-hub-open" data-app-view="hub">
 
@@ -3429,7 +3440,7 @@ html[data-app-motion="off"] .hub-library-search-summary-chevron{transition:none!
     <div class="hub-section-head"><div><h2>プロジェクト</h2><p>プロジェクトをフォルダーで整理し、お気に入りからすばやく再開できます。</p></div><div class="hub-project-tools"><input id="hubProjectSearch" type="search" placeholder="プロジェクトを検索" aria-label="プロジェクトを検索"><select id="hubProjectLabelFilter" aria-label="共通ラベルで絞り込む"><option value="all">すべてのラベル</option></select><select id="hubProjectSort" aria-label="並べ替え"><option value="recent">最近使用した順</option><option value="updated">更新日時順</option><option value="name">名前順</option><option value="created">作成日時順</option></select><button class="subtle-btn small" id="hubProjectLabelManageBtn" type="button">ラベル管理</button></div></div>
     <div class="hub-project-location-bar" id="hubProjectLocationBar">
      <nav class="hub-project-breadcrumb" id="hubProjectBreadcrumb" aria-label="プロジェクトの保存場所"><button type="button" data-project-folder-nav="">すべてのプロジェクト</button></nav>
-     <div class="hub-project-folder-actions"><button class="subtle-btn small" id="hubProjectCreateFolderBtn" type="button">＋ フォルダー</button><button class="subtle-btn small" id="hubProjectRenameFolderBtn" type="button" disabled>名前変更</button><button class="subtle-btn small" id="hubProjectDeleteFolderBtn" type="button" disabled>削除</button></div>
+     <div class="hub-project-folder-actions"><button class="subtle-btn small" id="hubProjectCreateFolderBtn" type="button">＋ フォルダー</button><button class="subtle-btn small" id="hubProjectRenameFolderBtn" type="button" disabled>名前変更</button><button class="subtle-btn small" id="hubProjectDeleteFolderBtn" type="button" disabled>削除</button><button class="subtle-btn small" id="hubProjectSelectionModeBtn" type="button" aria-pressed="false">複数選択モード</button></div>
     </div>
     <div class="hub-project-bulkbar" id="hubProjectBulkbar" hidden><label class="hub-select-all"><input type="checkbox" id="hubProjectSelectAll"><span>表示中をすべて選択</span></label><span class="hub-bulk-count" id="hubProjectBulkCount">0件選択</span><select id="hubProjectBulkFolderTarget" aria-label="プロジェクトの移動先"><option value="">ルートへ移動</option></select><button class="subtle-btn small" id="hubProjectBulkMoveBtn" type="button" disabled>フォルダーへ移動</button><button class="subtle-btn small" id="hubProjectBulkLabelBtn" type="button" disabled>ラベルを付与・解除</button><button class="subtle-btn small" id="hubProjectBulkFavoriteBtn" type="button" disabled>お気に入りに追加</button><button class="subtle-btn small" id="hubProjectBulkClearBtn" type="button" disabled>選択解除</button></div>
     <section class="hub-project-favorites-section" id="hubProjectFavoritesSection" hidden aria-labelledby="hubProjectFavoritesTitle"><div class="hub-project-subsection-head"><h3 id="hubProjectFavoritesTitle">お気に入り</h3><span id="hubProjectFavoritesCount"></span></div><div class="hub-project-favorites" id="hubProjectFavorites"></div></section>
@@ -3465,9 +3476,9 @@ html[data-app-motion="off"] .hub-library-search-summary-chevron{transition:none!
     <details class="hub-library-tools-details" id="hubLibraryToolsDetails">
      <summary><span class="hub-library-tools-summary-mark" aria-hidden="true">☷</span><span class="hub-library-tools-summary-copy"><strong>ファイル操作・フォルダー管理</strong><small id="hubLibraryToolsSummary">フォルダー整理・複数選択・一括操作</small></span><span class="hub-library-tools-chevron" aria-hidden="true">⌄</span></summary>
      <div class="hub-library-tools-details-body">
-      <div class="hub-library-folder-tools"><span class="hub-library-tool-label">フォルダー</span><button class="subtle-btn small" id="hubCreateFolderBtn" type="button">＋ フォルダー／サブフォルダー</button><button class="subtle-btn small" id="hubRenameFolderBtn" type="button" disabled>名前変更</button><button class="subtle-btn small" id="hubDeleteFolderBtn" type="button" disabled>削除</button><button class="subtle-btn small" id="hubLibraryLabelManageBtn" type="button">共通ラベル管理</button><span class="hub-folder-hint">選択中のフォルダー内にサブフォルダーを作成。ドラッグで素材・フォルダーを移動できます。</span></div>
+      <div class="hub-library-folder-tools"><span class="hub-library-tool-label">フォルダー</span><button class="subtle-btn small" id="hubCreateFolderBtn" type="button">＋ フォルダー／サブフォルダー</button><button class="subtle-btn small" id="hubRenameFolderBtn" type="button" disabled>名前変更</button><button class="subtle-btn small" id="hubDeleteFolderBtn" type="button" disabled>削除</button><button class="subtle-btn small" id="hubLibraryLabelManageBtn" type="button">共通ラベル管理</button><button class="subtle-btn small" id="hubLibrarySelectionModeBtn" type="button" aria-pressed="false">複数選択モード</button><span class="hub-folder-hint">一覧のフォルダーカードから階層移動できます。ツリーは補助ナビゲーションとドラッグ移動に使えます。</span></div>
       <div id="hubFolderTree" class="hub-folder-tree" aria-label="フォルダー一覧"></div>
-      <div class="hub-library-bulkbar" id="hubLibraryBulkbar"><label class="hub-select-all"><input type="checkbox" id="hubSelectAllAssets"><span>表示中をすべて選択</span></label><span class="hub-bulk-count" id="hubBulkSelectionSummary">0件選択</span><button class="subtle-btn small" id="hubBulkLabelBtn" type="button" disabled>共通ラベル</button><select id="hubBulkFolderTarget" aria-label="移動先フォルダー"><option value="unfiled">未分類へ移動</option></select><button class="subtle-btn small" id="hubBulkMoveBtn" type="button" disabled>フォルダーへ移動</button><button class="subtle-btn small" id="hubBulkRenameBtn" type="button" disabled>名前を一括変更</button><button class="subtle-btn small" id="hubBulkAddBtn" type="button" disabled>プロジェクトへ追加</button><button class="subtle-btn small" id="hubBulkDeleteBtn" type="button" disabled>未使用素材を削除</button><button class="subtle-btn small" id="hubBulkExportBtn" type="button" disabled>選択素材を書き出し</button></div>
+      <div class="hub-library-bulkbar" id="hubLibraryBulkbar" hidden><label class="hub-select-all"><input type="checkbox" id="hubSelectAllAssets"><span>表示中をすべて選択</span></label><span class="hub-bulk-count" id="hubBulkSelectionSummary">0件選択</span><button class="subtle-btn small" id="hubBulkLabelBtn" type="button" disabled>共通ラベル</button><select id="hubBulkFolderTarget" aria-label="移動先フォルダー"><option value="unfiled">未分類へ移動</option></select><button class="subtle-btn small" id="hubBulkMoveBtn" type="button" disabled>フォルダーへ移動</button><button class="subtle-btn small" id="hubBulkRenameBtn" type="button" disabled>名前を一括変更</button><button class="subtle-btn small" id="hubBulkAddBtn" type="button" disabled>プロジェクトへ追加</button><button class="subtle-btn small" id="hubBulkDeleteBtn" type="button" disabled>未使用素材を削除</button><button class="subtle-btn small" id="hubBulkExportBtn" type="button" disabled>選択素材を書き出し</button></div>
      </div>
     </details>
     <div id="hubLibrarySummary" class="hub-library-summary"></div>
@@ -51125,11 +51136,19 @@ const selectedLibraryAssetIds=new Set();
 const HUB_LIBRARY_VIEW_KEY='textvideoediter.library.viewMode.v1';
 function readHubLibraryViewMode(){try{return localStorage.getItem(HUB_LIBRARY_VIEW_KEY)==='list'?'list':'grid'}catch{return 'grid'}}
 let hubLibraryViewMode=readHubLibraryViewMode();
+let hubLibrarySelectionModeActive=false;
+function syncHubLibrarySelectionMode(){
+ const host=$('#hubAssetGrid'),button=$('#hubLibrarySelectionModeBtn'),bar=$('#hubLibraryBulkbar');
+ if(host)host.dataset.selectionMode=String(hubLibrarySelectionModeActive);
+ if(button){button.setAttribute('aria-pressed',String(hubLibrarySelectionModeActive));button.textContent=hubLibrarySelectionModeActive?'複数選択モードを終了':'複数選択モード';}
+ if(bar)bar.hidden=!hubLibrarySelectionModeActive;
+}
 function syncHubLibraryViewControls(){
  const host=$('#hubAssetGrid');if(host)host.dataset.viewMode=hubLibraryViewMode;
  $('#hubLibraryViewToggle')?.querySelectorAll('[data-library-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.libraryView===hubLibraryViewMode)));
 }
 const selectedProjectHubIds=new Set();
+let hubProjectSelectionModeActive=false;
 let assetLibraryRecordsReadPromise=null;
 let assetLibraryReadStatus={ok:true,source:'not-read',reason:''};
 let projectSaveTimer=0,projectSaveQueue=Promise.resolve(),hubPreviewUrl=null,hubCurrentTab='projects',projectEditorActive=false,startupRecoveryAvailableCount=0;
@@ -52058,7 +52077,7 @@ async function exportFullApplicationBackup(options={}){
   const repo=databases.find(db=>db.name==='TextVideoEditerRepository');
   const countStore=(db,name)=>Number(db?.stores?.find(store=>store.name===name)?.recordCount)||0;
   const manifest={
-   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.091',exportedAt:new Date().toISOString(),
+   format:TVE_FULL_BACKUP_FORMAT,packageVersion:1,appVersion:'3.0.092',exportedAt:new Date().toISOString(),
    consistency:{activeProjectFlushed:!!(projectEditorActive&&state.project),projectSaveQueueDrained:true,projectDataEngineFlushed:true,activeProjectHistoryFlushed:!!state.project?.id},
    databases,repositoryDatabaseIncluded:!!repositoryDb,
    localStorage:{path:'local-storage/app-keys.json',entryCount:localEntries.length,prefixes:['textvideoediter.','tve.']},
@@ -52133,7 +52152,7 @@ function fullBackupCompareVersions(left,right){const a=fullBackupVersionParts(le
 async function validateFullBackupPackage(file){
  const archive=await readFullBackupZip(file),manifest=archive.manifest,entries=archive.entries,warnings=[];
  if(!manifest||manifest.format!==TVE_FULL_BACKUP_FORMAT||manifest.packageVersion!==1)throw new Error('対応していない全体バックアップ形式です');
- const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.091');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
+ const versionOrder=fullBackupCompareVersions(manifest.appVersion,'3.0.092');if(versionOrder===null)throw new Error('アプリバージョン情報が不正です');if(versionOrder>0)throw new Error(`このアプリより新しいバックアップです（${manifest.appVersion}）。新しいTextVideoEditerで検証してください`);if(versionOrder<0)warnings.push(`旧バージョン ${manifest.appVersion} のバックアップです。将来の復元ではスキーマ移行確認が必要です。`);
  if(!Number.isInteger(Date.parse(manifest.exportedAt||'')))throw new Error('書き出し日時が不正です');
  if(!Array.isArray(manifest.databases)||!manifest.databases.length)throw new Error('データベース一覧がありません');
  const databaseNames=new Set(),storePaths=new Set(),binaryRefs=new Set(),expectedEntries=new Set(['manifest.json']);let databaseRecordCount=0,binaryBytes=0,binaryCount=0,storeCount=0,unknownStoreCount=0;
@@ -53037,10 +53056,16 @@ async function applyHubLabelSelection(enabled) {
   await refreshHubLabelManager();
  } catch (error) { toast(`ラベルを更新できませんでした：${String(error?.message || error)}`); }
 }
+function syncProjectHubSelectionMode(){
+ const host=$('#hubProjectList'),button=$('#hubProjectSelectionModeBtn'),bar=$('#hubProjectBulkbar');
+ if(host)host.dataset.selectionMode=String(hubProjectSelectionModeActive);
+ if(button){button.setAttribute('aria-pressed',String(hubProjectSelectionModeActive));button.textContent=hubProjectSelectionModeActive?'複数選択モードを終了':'複数選択モード';}
+ if(bar)bar.hidden=!hubProjectSelectionModeActive;
+}
 function updateProjectHubBulkUi(visibleIds = [], folders = [], projects = [], itemMap = new Map()) {
  const selected = [...selectedProjectHubIds], bar = $('#hubProjectBulkbar'), count = $('#hubProjectBulkCount'), selectAll = $('#hubProjectSelectAll');
  if (count) count.textContent = `${selected.length}件選択`;
- if (bar) bar.hidden = selected.length === 0;
+ if (bar) bar.hidden = !hubProjectSelectionModeActive;
  if (selectAll) { const visible = visibleIds.filter(id => selectedProjectHubIds.has(String(id))).length; selectAll.checked = visibleIds.length > 0 && visible === visibleIds.length; selectAll.indeterminate = visible > 0 && visible < visibleIds.length; selectAll.disabled = !visibleIds.length; }
  const choices = TextVideoEditerProjectHubOrganization.folderChoices(folders || []), target = $('#hubProjectBulkFolderTarget');
  if (target) { const old = target.value; target.replaceChildren(); for (const choice of choices) { const option = document.createElement('option'); option.value = choice.id; option.textContent = choice.id ? `${choice.label}へ移動` : 'ルートへ移動'; target.append(option); } if ([...target.options].some(option => option.value === old)) target.value = old; }
@@ -53065,6 +53090,7 @@ async function bulkToggleSelectedProjectFavorites() {
 }
 
 async function renderProjectHub(){
+ syncProjectHubSelectionMode();
  const run=++projectHubRenderRun;
  const all=(await getProjectRecords()).slice();if(run!==projectHubRenderRun)return;
  let organization, labelState;
@@ -53280,6 +53306,7 @@ function formatMediaDuration(value){const n=Number(value);if(!Number.isFinite(n)
 async function showAssetDetails(assetId){const rows=await getAssetLibraryRecords(),asset=rows.find(x=>x.id===assetId);if(!asset)return;const uses=(await idbGetAll('projectAssetLinks')).filter(x=>x.assetId===assetId).length;const body=$('#hubAssetDetailsBody');$('#hubAssetDetailsTitle').textContent=asset.name||'素材の詳細';$('#hubAssetDetailsSubtitle').textContent=(asset.type==='video'?'動画':asset.type==='audio'?'音声':'画像')+'素材の情報';const dims=asset.width&&asset.height?`${asset.width} × ${asset.height} px`:'—';let sharedLabelText='なし';try{const sharedLabelState=await TextVideoEditerHubLabels.load();sharedLabelText=(sharedLabelState.items.get(`asset:${encodeURIComponent(String(assetId))}`)?.labelIds||[]).map(id=>sharedLabelState.labels.find(label=>label.id===id)?.name).filter(Boolean).join('、')||'なし'}catch(error){try{OperationDiagnostics?.error?.('hub-asset-detail-label-load',error)}catch{}}const fields=[['種類',asset.type==='video'?'動画':asset.type==='audio'?'音声':'画像'],['ファイル形式',asset.mimeType||'不明'],['ファイル容量',formatHubBytes(asset.size)],['再生時間',asset.type==='image'?'—':formatMediaDuration(asset.duration)],['画像サイズ',asset.type==='audio'?'—':dims],['登録日時',formatHubDate(asset.addedAt)],['使用プロジェクト',`${uses}件`],['お気に入り',asset.favorite?'登録済み':'未登録'],['タグ',(asset.tags||[]).join('、')||'なし'],['共通ラベル',sharedLabelText],['フォルダー',getLibraryFolderPath(asset.folderId,await getLibraryFolders())],['重複候補',asset.duplicateOf?'別素材と内容が一致する可能性あり':'なし']];body.innerHTML=`<div class="hub-asset-detail-preview" id="hubAssetDetailPreview">${hubIcon(asset.type)}</div><dl class="hub-detail-list">${fields.map(([k,v])=>`<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>${asset.type==='audio'&&Array.isArray(asset.waveform)?`<div class="hub-detail-wave">${waveformMarkup(asset.waveform)}</div>`:''}${asset.previewError?`<div class="hub-detail-note">${escapeHtml(asset.previewError)}</div>`:''}`;const preview=$('#hubAssetDetailPreview'),url=await getHubThumbUrl(assetId);if(url){const img=document.createElement('img');img.src=url;img.alt=asset.name;preview.replaceChildren(img)}else if(asset.type==='audio'&&asset.waveform){preview.innerHTML=waveformMarkup(asset.waveform)}$('#hubAssetDetails').hidden=false}
 let hubLibraryRenderRun=0;
 async function renderHubLibrary(){
+ syncHubLibrarySelectionMode();
  const renderRun=++hubLibraryRenderRun,host=$('#hubAssetGrid');
  syncHubLibraryViewControls();
  try{
@@ -53301,6 +53328,10 @@ async function renderHubLibrary(){
   AppLoading.stageActive('library','display','表示する素材を整理しています');
   const folderFilter=$('#hubLibraryFolderFilter')?.value||'all',sort=$('#hubLibrarySort')?.value||'added-desc',labelFilter=$('#hubLibraryLabelFilter')?.value||'all';
   const folderMap=new Map(folders.map(f=>[f.id,getLibraryFolderPath(f.id,folders)]));
+  const flattenedFolders=flattenLibraryFolders(folders);
+  const currentFolderForCards=folderFilter==='all'?'':folderFilter;
+  const folderCards=(!query&&filter==='all'&&labelFilter==='all'&&folderFilter!=='unfiled')
+   ?flattenedFolders.filter(folder=>String(folder.parentId||'')===String(currentFolderForCards)):[];
   const fingerprintCounts=new Map();rows.forEach(a=>{if(a?.fingerprint)fingerprintCounts.set(a.fingerprint,(fingerprintCounts.get(a.fingerprint)||0)+1)});
   const isDuplicate=a=>!!a.duplicateOf||!!(a.fingerprint&&fingerprintCounts.get(a.fingerprint)>1);
   const filtered=rows.filter(a=>{
@@ -53318,13 +53349,31 @@ async function renderHubLibrary(){
   const stats={video:{count:0,size:0},audio:{count:0,size:0},image:{count:0,size:0}};let total=0,favCount=0,duplicateCount=0;
   for(const asset of rows){if(!asset||typeof asset!=='object')continue;const size=Number(asset.size)||0;total+=size;if(stats[asset.type]){stats[asset.type].count++;stats[asset.type].size+=size}if(asset.favorite)favCount++;if(isDuplicate(asset))duplicateCount++}
   const countBy=type=>stats[type]?.count||0,sizeBy=type=>formatHubBytes(stats[type]?.size||0);
-  $('#hubLibrarySummary').textContent=`${filtered.length} / ${rows.length} 素材 · 動画 ${countBy('video')}（${sizeBy('video')}） · 音声 ${countBy('audio')}（${sizeBy('audio')}） · 画像 ${countBy('image')}（${sizeBy('image')}） · お気に入り ${favCount} · 重複候補 ${duplicateCount} · 合計 ${formatHubBytes(total)}`;
+  $('#hubLibrarySummary').textContent=`${filtered.length} / ${rows.length} 素材 · フォルダー ${folderCards.length} · 動画 ${countBy('video')}（${sizeBy('video')}） · 音声 ${countBy('audio')}（${sizeBy('audio')}） · 画像 ${countBy('image')}（${sizeBy('image')}） · お気に入り ${favCount} · 重複候補 ${duplicateCount} · 合計 ${formatHubBytes(total)}`;
   const links=await idbGetAll('projectAssetLinks');if(renderRun!==hubLibraryRenderRun)return false;
   const usage=new Map();links.forEach(link=>usage.set(link.assetId,(usage.get(link.assetId)||0)+1));
   const cmpText=(a,b)=>String(a||'').localeCompare(String(b||''),'ja',{numeric:true,sensitivity:'base'});
   filtered.sort((a,b)=>{switch(sort){case'name-asc':return cmpText(a.name,b.name);case'name-desc':return cmpText(b.name,a.name);case'size-desc':return(Number(b.size)||0)-(Number(a.size)||0);case'size-asc':return(Number(a.size)||0)-(Number(b.size)||0);case'duration-desc':return(Number(b.duration)||0)-(Number(a.duration)||0);case'type-asc':return cmpText(a.type,b.type)||cmpText(a.name,b.name);case'updated-desc':return new Date(b.updatedAt||b.addedAt||0)-new Date(a.updatedAt||a.addedAt||0);default:return new Date(b.addedAt||0)-new Date(a.addedAt||0)}});
+  const folderFragment=document.createDocumentFragment();
+  for(const folder of folderCards){
+   const assetCount=rows.filter(asset=>String(asset?.folderId||'')===String(folder.id)).length;
+   const childCount=flattenedFolders.filter(child=>String(child.parentId||'')===String(folder.id)).length;
+   const card=document.createElement('article');card.className='hub-project-folder-card hub-asset-folder-card';
+   const button=document.createElement('button');button.type='button';button.className='hub-project-folder-open';button.dataset.openLibraryFolder=String(folder.id);
+   const icon=document.createElement('span');icon.className='hub-project-folder-icon';icon.setAttribute('aria-hidden','true');icon.textContent='▱';
+   const copy=document.createElement('span');copy.className='hub-project-folder-copy';
+   const name=document.createElement('strong');name.textContent=String(folder.name||'名称未設定フォルダー');
+   const detail=document.createElement('small');detail.textContent=assetCount+'素材 · '+childCount+'サブフォルダー';
+   const arrow=document.createElement('span');arrow.className='hub-project-folder-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='›';
+   copy.append(name,detail);button.append(icon,copy,arrow);card.append(button);folderFragment.append(card);
+  }
+  if(folderFragment.childNodes.length)host.append(folderFragment);
   if(!filtered.length){
-   host.innerHTML=`<div class="hub-empty">${query?'一致する素材がありません。':filter==='duplicates'?'重複候補は見つかりませんでした。':filter==='large'?'指定容量以上の素材はありません。':folderFilter!=='all'?'このフォルダーに素材はありません。':'素材はまだ登録されていません。「素材を追加」またはファイルのドラッグ＆ドロップで登録できます。'}</div>`;
+   if(!folderCards.length){
+    const empty=document.createElement('div');empty.className='hub-empty';
+    empty.textContent=query?'一致する素材がありません。':filter==='duplicates'?'重複候補は見つかりませんでした。':filter==='large'?'指定容量以上の素材はありません。':folderFilter!=='all'?'このフォルダーに素材はありません。':'素材はまだ登録されていません。「素材を追加」またはファイルのドラッグ＆ドロップで登録できます。';
+    host.append(empty);
+   }
    updateLibraryBulkUi([]);return true;
   }
   const fragment=document.createDocumentFragment();
@@ -61906,6 +61955,11 @@ $$('[data-hub-tab]').forEach(btn=>btn.addEventListener('click',()=>switchHubTab(
 $('#hubProjectSearch').addEventListener('input',renderProjectHub);$('#hubProjectSort').addEventListener('change',renderProjectHub);
 $('#hubProjectLabelFilter')?.addEventListener('change',()=>{selectedProjectHubIds.clear();renderProjectHub()});
 $('#hubProjectLabelManageBtn')?.addEventListener('click',event=>openHubLabelManager('both',[],event.currentTarget));
+$('#hubProjectSelectionModeBtn')?.addEventListener('click',()=>{
+ hubProjectSelectionModeActive=!hubProjectSelectionModeActive;
+ if(!hubProjectSelectionModeActive)selectedProjectHubIds.clear();
+ syncProjectHubSelectionMode();renderProjectHub();
+});
 $('#hubProjectSelectAll')?.addEventListener('change',event=>{const ids=[...$('#hubProjectList').querySelectorAll('[data-select-project]')].map(node=>node.dataset.selectProject);if(event.target.checked)ids.forEach(id=>selectedProjectHubIds.add(String(id)));else ids.forEach(id=>selectedProjectHubIds.delete(String(id)));renderProjectHub()});
 $('#hubProjectBulkLabelBtn')?.addEventListener('click',event=>openHubLabelManager('project',[...selectedProjectHubIds],event.currentTarget));
 $('#hubProjectBulkMoveBtn')?.addEventListener('click',bulkMoveSelectedProjects);
@@ -61913,6 +61967,17 @@ $('#hubProjectBulkFavoriteBtn')?.addEventListener('click',bulkToggleSelectedProj
 $('#hubProjectBulkClearBtn')?.addEventListener('click',()=>{selectedProjectHubIds.clear();renderProjectHub()});
 $('#hubLibraryLabelFilter')?.addEventListener('change',()=>{selectedLibraryAssetIds.clear();renderHubLibrary()});
 $('#hubLibraryLabelManageBtn')?.addEventListener('click',event=>openHubLabelManager('both',[],event.currentTarget));
+$('#hubLibrarySelectionModeBtn')?.addEventListener('click',()=>{
+ hubLibrarySelectionModeActive=!hubLibrarySelectionModeActive;
+ if(!hubLibrarySelectionModeActive)selectedLibraryAssetIds.clear();
+ syncHubLibrarySelectionMode();renderHubLibrary();
+});
+$('#hubLibraryToolsDetails')?.addEventListener('toggle',event=>{
+ if(!event.currentTarget.open&&hubLibrarySelectionModeActive){
+  hubLibrarySelectionModeActive=false;selectedLibraryAssetIds.clear();
+  syncHubLibrarySelectionMode();renderHubLibrary();
+ }
+});
 $('#hubBulkLabelBtn')?.addEventListener('click',event=>openHubLabelManager('asset',[...selectedLibraryAssetIds],event.currentTarget));
 $('#hubLabelManagerClose')?.addEventListener('click',closeHubLabelManager);
 $('#hubLabelManagerModal')?.addEventListener('click',event=>{if(event.target.id==='hubLabelManagerModal')closeHubLabelManager()});
@@ -62085,7 +62150,19 @@ $('#hubProjectList').addEventListener('click',async e=>{const open=e.target.clos
 $('#hubRecentProject').addEventListener('click',async e=>{const open=e.target.closest('[data-open-project]');if(open)await openProjectInEditor(open.dataset.openProject)});
 $('#hubAssetGrid').addEventListener('dragstart',e=>{const card=e.target.closest('[data-asset-drag]');if(!card||e.target.closest('button,input,label')){e.preventDefault();return}e.dataTransfer.setData('application/x-tve-asset',card.dataset.assetDrag);e.dataTransfer.effectAllowed='move';card.classList.add('is-dragging')});$('#hubAssetGrid').addEventListener('dragend',e=>e.target.closest('[data-asset-drag]')?.classList.remove('is-dragging'));
 $('#hubAssetGrid').addEventListener('change',e=>{const check=e.target.closest('[data-select-library-asset]');if(!check)return;const id=check.dataset.selectLibraryAsset;if(check.checked)selectedLibraryAssetIds.add(id);else selectedLibraryAssetIds.delete(id);check.closest('.hub-asset-card')?.classList.toggle('is-selected',check.checked);const visible=[...$('#hubAssetGrid').querySelectorAll('[data-select-library-asset]')].map(x=>x.dataset.selectLibraryAsset);updateLibraryBulkUi(visible)});
-$('#hubAssetGrid').addEventListener('click',async e=>{const retry=e.target.closest('[data-retry-hub-library]');if(retry){hubLibraryInitialLoadDone=false;await renderHubLibrary();return}const preview=e.target.closest('[data-preview-asset]'),details=e.target.closest('[data-asset-details]'),add=e.target.closest('[data-add-asset-to-project]'),del=e.target.closest('[data-delete-library-asset]'),fav=e.target.closest('[data-toggle-asset-favorite]'),tags=e.target.closest('[data-edit-asset-tags]');if(fav)await toggleAssetFavorite(fav.dataset.toggleAssetFavorite);else if(tags)await editAssetTags(tags.dataset.editAssetTags);else if(details)await showAssetDetails(details.dataset.assetDetails);else if(preview)await previewHubAsset(preview.dataset.previewAsset);else if(add)await addLibraryAssetToProject(add.dataset.addAssetToProject);else if(del)await removeLibraryAsset(del.dataset.deleteLibraryAsset)});
+$('#hubAssetGrid').addEventListener('click',async event=>{
+ const retry=event.target.closest('[data-retry-hub-library]');
+ if(retry){hubLibraryInitialLoadDone=false;await renderHubLibrary();return;}
+ const folder=event.target.closest('[data-open-library-folder]');
+ if(folder){
+  resetLibrarySelection();
+  const filterSelect=$('#hubLibraryFolderFilter');
+  if(filterSelect){filterSelect.value=folder.dataset.openLibraryFolder;filterSelect.dispatchEvent(new Event('change',{bubbles:true}));}
+  return;
+ }
+ const preview=event.target.closest('[data-preview-asset]'),details=event.target.closest('[data-asset-details]'),add=event.target.closest('[data-add-asset-to-project]'),del=event.target.closest('[data-delete-library-asset]'),fav=event.target.closest('[data-toggle-asset-favorite]'),tags=event.target.closest('[data-edit-asset-tags]');
+ if(fav)await toggleAssetFavorite(fav.dataset.toggleAssetFavorite);else if(tags)await editAssetTags(tags.dataset.editAssetTags);else if(details)await showAssetDetails(details.dataset.assetDetails);else if(preview)await previewHubAsset(preview.dataset.previewAsset);else if(add)await addLibraryAssetToProject(add.dataset.addAssetToProject);else if(del)await removeLibraryAsset(del.dataset.deleteLibraryAsset);
+});
 $('#hubPreviewClose').addEventListener('click',closeHubPreview);$('#hubAssetPreview').addEventListener('click',e=>{if(e.target.id==='hubAssetPreview')closeHubPreview()});$('#hubAssetDetailsClose').addEventListener('click',()=>$('#hubAssetDetails').hidden=true);$('#hubAssetDetails').addEventListener('click',e=>{if(e.target.id==='hubAssetDetails')e.currentTarget.hidden=true});
 $('#hubHistoryClose').addEventListener('click',()=>$('#hubProjectHistoryModal').hidden=true);window.addEventListener('pagehide',()=>{for(const url of hubThumbUrlCache.values())URL.revokeObjectURL(url);hubThumbUrlCache.clear()});$('#hubProjectHistoryModal').addEventListener('click',async e=>{if(e.target.id==='hubProjectHistoryModal')e.currentTarget.hidden=true;const btn=e.target.closest('[data-restore-history]');if(btn)await restoreProjectHistory(btn.dataset.restoreHistory)});$('#hubHistoryCaptureBtn').addEventListener('click',async()=>{const id=$('#hubProjectHistoryModal').dataset.projectId;const project=projectEditorActive&&state.project?.id===id?clone(state.project):await getProjectDocument(id);if(project&&await writeProjectHistorySnapshot(project,{reason:'手動保存',allowDuplicate:true})){await renderProjectHistory(id);toast('現在の状態を履歴に保存しました')}else toast('履歴を保存できませんでした')});
 $('#hubLibraryIntegrityBtn').addEventListener('click',openLibraryIntegrityDialog);$('#hubLibraryIntegrityRescan').addEventListener('click',async()=>{const body=$('#hubLibraryIntegrityBody');body.innerHTML='<div class="hub-loading">再検査しています…</div>';$('#hubLibraryIntegrityRepair').disabled=true;renderLibraryIntegrityReport(await scanLibraryIntegrity())});$('#hubLibraryIntegrityRepair').addEventListener('click',repairLibraryIntegrity);$('#hubLibraryIntegrityClose').addEventListener('click',()=>$('#hubLibraryIntegrityModal').hidden=true);$('#hubLibraryIntegrityModal').addEventListener('click',e=>{if(e.target.id==='hubLibraryIntegrityModal')e.currentTarget.hidden=true});
@@ -71449,7 +71526,7 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
    const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});
    if(!pkg?.archive||!(pkg.archive instanceof Blob))throw new Error('完全バックアップを作成できませんでした。プロジェクト保存状態と保存領域を確認してください。');
    const verified=await validateFullBackupPackage(pkg.archive);
-   if(verified?.manifest?.appVersion!=='3.0.091')throw new Error('バックアップのアプリバージョンが一致しません。');
+   if(verified?.manifest?.appVersion!=='3.0.092')throw new Error('バックアップのアプリバージョンが一致しません。');
    if(!verified.manifest.databases.some(database=>database.name==='TextVideoEditerAssets'))throw new Error('メインデータベースを含まないバックアップは利用できません。');
    const after=await TextVideoEditerRepositoryMigration.prepare();
    if(after.blocked||after.sourceFingerprint!==before.sourceFingerprint){
@@ -71817,5 +71894,5 @@ html[data-app-motion="off"] .hub-library-tools-chevron{transition:none!important
 <!-- V3.0.086: Add read-only whole-app backup validation, archive integrity checks and restore preview. -->
 <!-- V3.0.087: Add schema-locked full restore, separate IndexedDB recovery journal, pre-restore snapshot and startup rollback. -->
 <!-- V3.0.089: Hold a shared runtime lock in every active app tab; refuse restore unless an exclusive lock is immediately available. -->
-<!-- V3.0.091: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
+<!-- V3.0.092: Require a verified full backup and explicit save acknowledgement before adding common repository metadata. -->
 <!-- V3.0.083: Replace folder prompt/confirm interactions with a shared in-app dialog; add library location breadcrumbs and collapse folder/bulk operations under File Operations. -->

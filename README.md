@@ -10,6 +10,12 @@ TextVideoEditer のブラウザー受け入れテストサイトです。
 
 `main` ブランチへの push と workflow_dispatch で GitHub Actions がサイト全体をデプロイします。
 
+## 最新の試験結果
+
+**V3.0.090 ブラウザー受け入れ試験：7 / 7 成功、失敗 0件（2026-12-08）。**
+
+[試験結果の詳細](./reports/V3.0.090_acceptance_2026-12-08.md)
+
 ## テストDBの安全範囲
 
 テストページが作成・変更・削除する IndexedDB は `TextVideoEditerAcceptanceTest_` で始まるものに限定しています。復元関数の呼び出し前にもプレフィックスを検査します。

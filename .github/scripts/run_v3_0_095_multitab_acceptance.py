@@ -138,6 +138,29 @@ def start_sync_in_page(page, project):
       return {scheduled: !!scheduled, started: true};
     }""", project)
 
+def prepare_sync_gate(page, project, channel_name):
+    return page.evaluate("""args => {
+      window.__tve095MultiTabReady = new Promise(resolve => {
+        const channel = new BroadcastChannel(args.channelName);
+        channel.onmessage = event => {
+          if (!event.data || event.data.start !== true) return;
+          channel.close();
+          const api = window.TextVideoEditerAssetHubOrganization;
+          const scheduled = api.scheduleProjectLinkSync(args.project);
+          window.__tve095MultiTabSyncPromise = api.flushProjectLinkSync(args.project.id);
+          resolve({scheduled: !!scheduled, started: true});
+        };
+      });
+      return true;
+    }""", {"project": project, "channelName": channel_name})
+
+def await_sync_race_in_page(page):
+    return page.evaluate("""async () => {
+      const start = await window.__tve095MultiTabReady;
+      const result = await window.__tve095MultiTabSyncPromise;
+      return {start, result};
+    }""")
+
 def await_sync_in_page(page):
     return page.evaluate("""async () => {
       return await window.__tve095MultiTabSyncPromise;
@@ -207,8 +230,7 @@ def run_acceptance(playwright, app_url):
         page_b = context.new_page()
         page_b.on("pageerror", lambda error: errors.append("tabB: " + str(error)))
         wait_for_app(page_b, app_url)
-        status_a = page_a.evaluate("() => window.TextVideoEditerAssetHubOrganization.getStatus()")
-        status_b = page_b.evaluate("() => window.TextVideoEditerAssetHubOrganization.getStatus()")
+        status_a = page_a.evaluate("async () => await window.TextVideoEditerAssetHubOrganization.getStatus()")
         status_b = page_b.evaluate("async () => await window.TextVideoEditerAssetHubOrganization.getStatus()")
         page_a.evaluate("() => window.TextVideoEditerAssetHubOrganization.invalidate()")
         page_b.evaluate("() => window.TextVideoEditerAssetHubOrganization.invalidate()")
@@ -224,10 +246,19 @@ def run_acceptance(playwright, app_url):
             project_id = "v3095-multitab-race-" + str(round_number) + "-" + uuid.uuid4().hex
             project_a = payload(project_id, "Tab A round " + str(round_number), asset_a)
             project_b = payload(project_id, "Tab B round " + str(round_number), asset_b)
-            start_a = start_sync_in_page(page_a, project_a)
-            start_b = start_sync_in_page(page_b, project_b)
-            result_a = await_sync_in_page(page_a)
-            result_b = await_sync_in_page(page_b)
+            channel_name = "tve095-multitab-race-" + uuid.uuid4().hex
+            prepare_sync_gate(page_a, project_a, channel_name)
+            prepare_sync_gate(page_b, project_b, channel_name)
+            trigger_page = page_a if round_number % 2 == 0 else page_b
+            trigger_page.evaluate("""name => {
+              const channel = new BroadcastChannel(name);
+              channel.postMessage({start: true});
+              channel.close();
+            }""", channel_name)
+            started_a = await_sync_race_in_page(page_a)
+            started_b = await_sync_race_in_page(page_b)
+            start_a, result_a = started_a["start"], started_a["result"]
+            start_b, result_b = started_b["start"], started_b["result"]
             final_state = read_project_and_links(page_a, project_id)
             expected_asset = None
             if final_state["item"] and final_state["item"]["displayName"] == project_a["name"]:

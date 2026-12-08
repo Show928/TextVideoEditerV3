@@ -1,0 +1,44 @@
+name: V3.0.094 isolated browser acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.094_EditorRepositoryLinks.html"
+      - ".github/scripts/run_v3_0_094_browser_acceptance.py"
+      - ".github/workflows/v3_0_094_browser_acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-094-browser-acceptance
+  cancel-in-progress: true
+
+jobs:
+  browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run isolated V3.0.094 browser acceptance
+        run: python .github/scripts/run_v3_0_094_browser_acceptance.py
+      - name: Upload browser acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.094-browser-acceptance-report
+          path: test-results/V3.0.094_browser_acceptance.json
+          if-no-files-found: warn
+          retention-days: 14

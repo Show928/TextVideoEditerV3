@@ -13,15 +13,21 @@ TextVideoEditer の本体アプリとブラウザー受け入れテストを公�
 ## アプリ本体
 
 - [最新のTextVideoEditer（index.html）](./)
-- [バージョン別HTML V3.0.091](./TextVideoEditer_Ver.3.0.091_PreMigrationBackupGuard.html)
-- [V3.0.091 静的検証・公開記録](./reports/V3.0.091_static_validation_2026-12-08.md)
-- V3.0.089を基準に、共通管理への初回メタデータ登録前に完全バックアップを作成・検証し、端末保存の明示確認を必須化しました。
+- [バージョン別HTML V3.0.092](./TextVideoEditer_Ver.3.0.092_UnifiedManagementUI.html)
+- [V3.0.092 静的検証・公開記録](./reports/V3.0.092_static_validation_2026-12-08.md)
+- [タイトル・プロジェクト・素材管理の継続計画](./docs/TextVideoEditer_タイトル・プロジェクト・素材管理_V3.0.092.md)
+- [V3.0.092 実装計画](./docs/TextVideoEditer_V3.0.092_Implementation_Plan.md)
+- プロジェクト／素材の複数選択モードを統一し、素材ライブラリにもフォルダーカードによる階層移動を追加しました。既存データの保存先は変更していません。
 
 ## 更新履歴
 
 [CHANGELOG.md](./CHANGELOG.md) にバージョンごとの変更内容を記録します。更新時はチャットでも、バージョン・変更点・検証状況をお知らせします。
 
 ## 最新の試験結果
+
+**V3.0.092 静的検査・Pagesデプロイ：成功（2026-12-08）。実ブラウザーUI受け入れ試験は未実施です。**
+
+[静的検証記録](./reports/V3.0.092_static_validation_2026-12-08.md)
 
 **V3.0.090 ブラウザー受け入れ試験：7 / 7 成功、失敗0件（2026-12-08）。テスト用DBの後片付けも完了。**
 

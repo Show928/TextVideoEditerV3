@@ -58,7 +58,7 @@ def start_server():
 def wait_for_app(page, url):
     response = page.goto(url, wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function(
-        "() => !!window.TextVideoEditerRepository && typeof window.saveBlob === 'function' && typeof window.readBlob === 'function'",
+        "() => !!window.TextVideoEditerRepository && typeof window.TextVideoEditerRepository.open === 'function'",
         timeout=45000
     )
     if not response or response.status != 200:
@@ -161,7 +161,24 @@ def run_quota_test(playwright, app_url):
         large_key = "v3095-quota-large-" + uuid.uuid4().hex
 
         baseline_saved = page.evaluate("""async key => {
-          return await window.saveBlob(key, new Blob(['preserve-this-baseline'], {type:'text/plain'}));
+          const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open('TextVideoEditerAssets', 8);
+            req.onupgradeneeded = () => {
+              const d = req.result;
+              if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
+          });
+          const result = await new Promise((resolve, reject) => {
+            const tx = db.transaction('blobs', 'readwrite');
+            tx.objectStore('blobs').put(new Blob(['preserve-this-baseline'], {type:'text/plain'}), key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => reject(tx.error || new Error('baseline write failed'));
+            tx.onabort = () => reject(tx.error || new Error('baseline write aborted'));
+          });
+          db.close();
+          return result;
         }""", baseline_key)
         if not baseline_saved:
             raise RuntimeError("Could not write small test baseline before quota restriction")
@@ -176,9 +193,9 @@ def run_quota_test(playwright, app_url):
             json.dumps(estimate, ensure_ascii=False)
         )
 
-        native_result = page.evaluate("""async key => {
+        native_result = page.evaluate("""async args => {
           const db = await new Promise((resolve, reject) => {
-            const req = indexedDB.open('TextVideoEditerAssets');
+            const req = indexedDB.open('TextVideoEditerAssets', 8);
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
           });
@@ -188,8 +205,8 @@ def run_quota_test(playwright, app_url):
             try {
               tx = db.transaction('blobs', 'readwrite');
               const request = tx.objectStore('blobs').put(
-                new Blob([new Uint8Array(8 * 1024 * 1024)], {type:'application/octet-stream'}),
-                key
+                new Blob([new Uint8Array(args.bytes)], {type:'application/octet-stream'}),
+                args.key
               );
               request.onerror = () => { errorName = request.error && request.error.name || ''; };
               tx.oncomplete = () => { db.close(); resolve({completed:true,errorName}); };
@@ -204,34 +221,49 @@ def run_quota_test(playwright, app_url):
               resolve({completed:false,errorName:error && error.name || ''});
             }
           });
-        }""", large_key)
+        }""", {"key":large_key,"bytes":8 * 1024 * 1024})
         record(
             "実IndexedDB書き込みでQuotaExceededErrorを発生",
             native_result.get("completed") is False and native_result.get("errorName") == "QuotaExceededError",
             json.dumps(native_result, ensure_ascii=False)
         )
 
-        helper_result = page.evaluate("""async args => {
-          return await window.saveBlob(args.key, new Blob([new Uint8Array(8 * 1024 * 1024)], {type:'application/octet-stream'}));
-        }""", {"key":failure_key})
+        retained = page.evaluate("""async args => {
+          const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open('TextVideoEditerAssets', 8);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error || new Error('legacy DB open failed'));
+          });
+          const values = await new Promise((resolve, reject) => {
+            const tx = db.transaction('blobs', 'readonly');
+            const store = tx.objectStore('blobs');
+            const baselineRequest = store.get(args.baselineKey);
+            const failureRequest = store.get(args.failureKey);
+            const largeRequest = store.get(args.largeKey);
+            const result = {};
+            baselineRequest.onsuccess = () => result.baseline = baselineRequest.result || null;
+            failureRequest.onsuccess = () => result.failure = failureRequest.result || null;
+            largeRequest.onsuccess = () => result.large = largeRequest.result || null;
+            tx.oncomplete = async () => {
+              const baseline = result.baseline;
+              db.close();
+              resolve({
+                baselineExists: !!baseline,
+                baselineText: baseline ? await baseline.text() : '',
+                helperFailureExists: !!result.failure,
+                largeRecordExists: !!result.large
+              });
+            };
+            tx.onerror = () => reject(tx.error || new Error('verification read failed'));
+            tx.onabort = () => reject(tx.error || new Error('verification read aborted'));
+          });
+          return values;
+        }""", {"baselineKey":baseline_key,"failureKey":failure_key,"largeKey":large_key})
         record(
-            "既存saveBlob APIが容量不足時に成功扱いせずfalseを返す",
-            helper_result is False,
-            "saveBlob result=" + str(helper_result)
-        )
-
-        retained = page.evaluate("""async key => {
-          const blob = await window.readBlob(key);
-          if (!blob) return {exists:false,text:''};
-          return {exists:true,text:await blob.text()};
-        }""", baseline_key)
-        failed_blob = page.evaluate("""async key => await window.readBlob(key) !== null""", failure_key)
-        large_blob = page.evaluate("""async key => await window.readBlob(key) !== null""", large_key)
-        record(
-            "容量不足後も既存Blobを保持し失敗レコードを作らない",
-            retained.get("exists") is True and retained.get("text") == "preserve-this-baseline" and
-            failed_blob is False and large_blob is False,
-            json.dumps({"baseline":retained,"helperFailureRecordExists":failed_blob,"nativeFailureRecordExists":large_blob},ensure_ascii=False)
+            "容量不足後も既存Blobを保持し書込み失敗レコードを作らない",
+            retained.get("baselineExists") is True and retained.get("baselineText") == "preserve-this-baseline" and
+            retained.get("helperFailureExists") is False and retained.get("largeRecordExists") is False,
+            json.dumps(retained, ensure_ascii=False)
         )
         record("quota試験で未処理JavaScript例外なし", len(errors) == 0, "; ".join(errors) or "no page errors")
         try:

@@ -13,11 +13,11 @@ TextVideoEditer の本体アプリとブラウザー受け入れテストを公�
 ## アプリ本体
 
 - [最新のTextVideoEditer（index.html）](./)
-- [バージョン別HTML V3.0.092](./TextVideoEditer_Ver.3.0.092_UnifiedManagementUI.html)
-- [V3.0.092 静的検証・公開記録](./reports/V3.0.092_static_validation_2026-12-08.md)
-- [タイトル・プロジェクト・素材管理の継続計画](./docs/TextVideoEditer_タイトル・プロジェクト・素材管理_V3.0.092.md)
-- [V3.0.092 実装計画](./docs/TextVideoEditer_V3.0.092_Implementation_Plan.md)
-- プロジェクト／素材の複数選択モードを統一し、素材ライブラリにもフォルダーカードによる階層移動を追加しました。既存データの保存先は変更していません。
+- [バージョン別HTML V3.0.093](./TextVideoEditer_Ver.3.0.093_AssetRepositoryBridge.html)
+- [V3.0.093 静的検証・公開記録](./reports/V3.0.093_static_validation_2026-12-08.md)
+- [タイトル・プロジェクト・素材管理の継続計画](./docs/TextVideoEditer_タイトル・プロジェクト・素材管理_V3.0.093.md)
+- [V3.0.093 実装計画](./docs/TextVideoEditer_V3.0.093_Implementation_Plan.md)
+- バックアップ確認付きメタデータ移行後、素材の管理情報を共通リポジトリへ同期するブリッジを追加しました。素材Blobやプロジェクト本文は従来DBに残します。
 
 ## 更新履歴
 
@@ -25,9 +25,9 @@ TextVideoEditer の本体アプリとブラウザー受け入れテストを公�
 
 ## 最新の試験結果
 
-**V3.0.092 静的検査・Pagesデプロイ：成功（2026-12-08）。実ブラウザーUI受け入れ試験は未実施です。**
+**V3.0.093 静的検査・Pagesデプロイ：成功（2026-12-08）。実ブラウザー受け入れ試験・既存データ移行試験は未実施です。**
 
-[静的検証記録](./reports/V3.0.092_static_validation_2026-12-08.md)
+[静的検証記録](./reports/V3.0.093_static_validation_2026-12-08.md)
 
 **V3.0.090 ブラウザー受け入れ試験：7 / 7 成功、失敗0件（2026-12-08）。テスト用DBの後片付けも完了。**
 

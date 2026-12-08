@@ -1,5 +1,15 @@
 # HTTPS受け入れテスト
 
+## V3.0.093 共通素材管理ブリッジ・静的検証
+
+- バックアップ確認付きメタデータ移行が完了したプロファイルだけ、素材管理ブリッジを有効化。
+- 素材名・favorite・tags・folderId・各種メタデータの読み書きを共通itemsと接続。素材フォルダー作成・名前変更・親移動・削除を共通foldersと接続。
+- 素材Blob・サムネイル実体・プロジェクト本文・自動保存・復旧データは既存TextVideoEditerAssetsから移動しない。
+- 未移行プロファイルは従来assetLibrary / assetFoldersを使い続ける。
+- GitHub Actions：HTML 7件、静的ID 3,773件、重複0件、インラインJavaScript 52ブロックの構文検査成功。Pagesデプロイ成功。
+- 実ブラウザーの移行済み／未移行切替、IndexedDB CRUD、別タブ競合、フォルダー削除、PC／スマートフォン表示は未検証。実ユーザーデータの初回移行は実施していない。
+
+## V3.0.092 UI統一変更・静的検証
 ## 公開ページ
 
 - 本体アプリ: https://show928.github.io/TextVideoEditerV3/

@@ -10,6 +10,11 @@ TextVideoEditer のブラウザー受け入れテストサイトです。
 
 `main` ブランチへの push と workflow_dispatch で GitHub Actions がサイト全体をデプロイします。
 
+## アプリ本体
+
+- [TextVideoEditer V3.0.091](./TextVideoEditer_Ver.3.0.091_PreMigrationBackupGuard.html)
+- V3.0.089を基準に、共通管理への初回メタデータ登録前に完全バックアップを作成・検証し、端末保存の明示確認を必須化しました。
+
 ## 最新の試験結果
 
 **V3.0.090 ブラウザー受け入れ試験：7 / 7 成功、失敗0件（2026-12-08）。テスト用DBの後片付けも完了。**

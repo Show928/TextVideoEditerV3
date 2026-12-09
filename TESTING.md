@@ -6,9 +6,9 @@
 
 - 現行アプリ：V3.0.095
 - 公開先：https://show928.github.io/TextVideoEditerV3/
-- 2026-12-09の整理開始時点のmain：`28f8a789179d4ac4fd83c0370f83b5be58538dc1`
+- 受け入れ試験コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`
 - `index.html` とV3.0.095版HTMLのBlob SHA：`2dc79967a22d67799191c057279666e189e0400d`（一致）
-- Pages Deploy： [GitHub Actions Run 48103327082](https://github.com/Show928/TextVideoEditerV3/actions/runs/48103327082)（成功）
+- Pages Deploy： [GitHub Actions Run 48232928517](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928517)（成功）
 
 ## 2. 受け入れ試験一覧
 
@@ -19,6 +19,7 @@
 | V3.0.095 複数タブ競合 | **6 / 6** | [48049688713](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713) | 2タブ同時更新5回、project itemとuses linkの整合、後続更新 |
 | V3.0.095 DB blocked・容量エラー | **9 / 9** | [48102387885](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885) | blockedタイムアウト・解除後再接続、素材選択UIでのQuotaExceededError失敗経路 |
 | V3.0.090 バックアップ復元 | **7 / 7** | [V3.0.090試験レポート](./reports/V3.0.090_acceptance_2026-12-08.md) | 専用IndexedDB上の型復元、原子性、ロールバック、Web Locks等 |
+| V3.0.095 正常系素材インポート | **15 / 15** | [48232928606](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606) | PNG・WebMのfile input、Blob SHA-256一致、メタデータ、プレビュー、共通items、再読込、クリーンアップ |
 
 すべて失敗0件。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の3試験はV3.0.095で追加した同期・障害経路の限定試験であり、同一範囲の再実行ではない。
 
@@ -57,7 +58,19 @@
 - **制限：** QuotaExceededErrorはアプリの保存境界への注入であり、ブラウザーのネイティブ容量上限を実際に使い切った試験ではない。正常系の実ファイル保存・プレビュー生成も未検証。
 - 詳細：[V3.0.095 DB障害レポート](./reports/V3.0.095_storage_failure_acceptance_2026-12-08.md)。
 
-### 3.5 V3.0.090 バックアップ復元（7 / 7）
+### 3.5 V3.0.095 正常系素材インポート（15 / 15）
+
+- 環境：GitHub Actions、Playwright、Chromium 159.0.8154.6、新規一時persistent profile。
+- 合成済み移行マーカーをテスト用Repository DBに作成し、移行済みプロファイルの共通metadata同期経路を確認。これは初回移行UIの試験ではない。
+- 実アプリの素材追加UIをクリックし、Playwright file chooser APIで合成PNG（64×48）とWebM（2秒、320×180）を選択。アプリ通常のfile input change／import処理を通す。
+- 保存Blobと元ファイルのSHA-256一致、assetLibraryの種別・MIME・容量、画像・動画のpreviewVersion=2、寸法・再生時間を確認。
+- 動画のJPEGサムネイルBlob（6,291 bytes）が従来IndexedDBのblobs Storeへ保存され、共通itemsにはstorageRef.adapter=assetLibraryと既存Blobキーが登録された。
+- 再読み込み後もBlob SHA-256、previewVersion、共通item、素材カードのプレビュー表示を確認。未処理JavaScript例外0件。一時プロファイルとWebrootを削除。
+- **制限：** ファイル入力は自動化されたfile chooser APIで行い、人間のOSダイアログ操作ではない。PNG・WebMの2形式のみ。初回移行UI、音声・他形式、大容量、Firefox／Safari、スマートフォンは対象外。
+- Artifact：[JSONレポート](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606/artifacts/16251735090)。
+- 詳細：[V3.0.095正常系素材インポートレポート](./reports/V3.0.095_normal_import_acceptance_2026-12-09.md)。
+
+### 3.6 V3.0.090 バックアップ復元（7 / 7）
 
 - 復元関数を専用テストDB上で実行した過去の隔離試験。
 - 実ユーザーの本番DB、現行版の初回メタデータ移行、OS強制終了・電源断は対象外。
@@ -67,7 +80,7 @@
 
 | 優先度 | 試験 | 未確認の内容 |
 |---|---|---|
-| 高 | 正常系の実素材インポート | ファイル選択、Blob保存、メタデータ登録、プレビュー生成、再読込後の保持 |
+| 高 | 初回メタデータ移行UI | 移行プレビュー、バックアップ確認、明示操作、登録後の整合性 |
 | 高 | 初回メタデータ移行UI | 移行プレビュー、バックアップ確認、明示操作、登録後の整合性 |
 | 高 | 実ユーザーデータ | 読み取り専用棚卸し、完全バックアップ、指紋・件数照合。移行そのものは未実施 |
 | 中 | Firefox／Safari（WebKit） | IndexedDB、Web Locks、ファイル選択、保存・再読込 |
@@ -78,11 +91,10 @@
 
 ## 5. 実行順
 
-1. 新規一時プロファイルで正常系の実素材インポートをE2E確認する。
-2. FirefoxとSafari／WebKitでIndexedDB・Web Locks・素材保存を確認する。
-3. PC・スマートフォンと320px幅で主要操作を確認する。
-4. DB接続拒否・恒久障害・ネイティブ容量上限の試験方法を、既存データに影響しない隔離環境で設計する。
-5. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
+1. FirefoxとSafari／WebKitでIndexedDB・Web Locks・正常系素材保存を確認する。
+2. PC・スマートフォンと320px幅で主要操作を確認する。
+3. DB接続拒否・恒久障害・ネイティブ容量上限の試験方法を隔離環境で設計する。
+4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
 
 ## 6. 安全範囲
 

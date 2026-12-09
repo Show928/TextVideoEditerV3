@@ -20,6 +20,8 @@
 
 ## 最新の実ブラウザー試験
 
+- [V3.0.095 正常系素材インポート試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606/artifacts/16251735090)
+
 - [V3.0.095 DB障害・容量エラー試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)
 - [V3.0.095 複数タブ同期試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)
 - [V3.0.095 同期再試行試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48028271445)

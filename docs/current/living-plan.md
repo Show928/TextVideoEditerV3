@@ -6,16 +6,16 @@
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer
 - 計画の参照元：TextMusicEditer V0.0.084 / TextVideoEditer V3.0.077
-- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離Chromiumで検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9。すべて新規一時プロファイルを用いた限定試験。正常系実素材インポート、初回移行UI、Firefox／Safari、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
+- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離Chromiumで検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。すべて新規一時プロファイルを用いた限定試験。初回移行UI、Firefox／Safari、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
 - 更新ルール：実装の進行・仕様変更・検証結果を、このMDへ継続して追記する。各バージョンのHTML更新時にも本計画を更新する。
 
 
 ## 現行状況サマリー（2026-12-09）
 
 - 現行アプリ：V3.0.095。公開先は https://show928.github.io/TextVideoEditerV3/。
-- 2026-12-09の整理開始時点のmain HEAD：`28f8a789179d4ac4fd83c0370f83b5be58538dc1`。ブランチはmainのみ。
+- 正常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`。ブランチはmainのみ。
 - `index.html` とV3.0.095版HTMLのSHAは `2dc79967a22d67799191c057279666e189e0400d` で一致。
-- 最新Deploy Run [48103327082](https://github.com/Show928/TextVideoEditerV3/actions/runs/48103327082) はHTML・インラインJavaScript検証とPages Deployまで成功。
+- 最新Deploy Run [48232928473](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928473) はHTML・インラインJavaScript検証とPages Deployまで成功。
 - 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15。V3.0.090復元専用試験は7/7。
 - すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
 - 次の優先作業は、Firefox／Safari、スマートフォン・320px幅、ネイティブquota枯渇と回復、初回移行UIの隔離試験。

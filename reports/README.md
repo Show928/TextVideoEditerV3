@@ -13,6 +13,7 @@
 | V3.0.095 | [同期再試行受け入れ](./V3.0.095_sync_retry_acceptance_2026-12-08.md) | transaction abort後の自動再試行・上限停止・明示flush回復、8 / 8成功 |
 | V3.0.095 | [複数タブ同期受け入れ](./V3.0.095_multitab_sync_acceptance_2026-12-08.md) | 2タブ同時更新5回・後続更新・item／link整合性、6 / 6成功 |
 | V3.0.095 | [DB障害・容量エラー受け入れ](./V3.0.095_storage_failure_acceptance_2026-12-08.md) | DB blockedタイムアウト／解除後再接続、素材追加UIのQuotaExceededError失敗経路、9 / 9成功 |
+| V3.0.095 | [正常系素材インポート・プレビュー受け入れ](./V3.0.095_normal_import_acceptance_2026-12-09.md) | PNG・WebMの実ファイル入力、Blob SHA-256一致、メタデータ・プレビュー・共通items、再読み込み、15 / 15成功 |
 
 ## V3.0.094試験監査
 

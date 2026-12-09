@@ -129,6 +129,31 @@ READ_STATE = """async names => {
  return out;
 }"""
 
+def wait_for_preview_state(page, filenames, timeout_seconds=60):
+    deadline = time.time() + timeout_seconds
+    latest = None
+    while time.time() < deadline:
+        latest = page.evaluate(READ_STATE, filenames)
+        image = latest["assets"].get(filenames[0], {})
+        video = latest["assets"].get(filenames[1], {})
+        thumb_ready = (
+            video.get("thumbnailExists") and
+            video.get("thumbnailSize", 0) > 0 and
+            video.get("thumbnailType") == "image/jpeg"
+        )
+        if (
+            image.get("previewVersion", 0) >= 2 and
+            image.get("width") == 64 and image.get("height") == 48 and
+            video.get("previewVersion", 0) >= 2 and
+            video.get("duration", 0) > 0 and
+            video.get("width") == 320 and video.get("height") == 180 and
+            not video.get("previewError") and thumb_ready
+        ):
+            return latest
+        page.wait_for_timeout(500)
+    raise TimeoutError("Media preview queue did not finish before timeout: " +
+                       json.dumps(latest, ensure_ascii=False))
+
 def main():
     if not SOURCE.exists(): raise RuntimeError("V3.0.095 app source is missing")
     shutil.copy2(SOURCE,WEBROOT/APP)
@@ -167,20 +192,9 @@ def main():
             })""",arg=names,timeout=30000)
             page.wait_for_function("() => document.getElementById('toast')?.textContent.includes('2件を追加しました')",timeout=30000)
             record("通常インポート処理が2件の追加完了を通知",True,"スキップなしでPNG・WebMを追加")
-            # Both preview jobs must finish; video thumbnail persistence proves real decoding/canvas export.
-            page.wait_for_function("""names=>new Promise(resolve=>{
-              const r=indexedDB.open('TextVideoEditerAssets',8);
-              r.onsuccess=()=>{const db=r.result,tx=db.transaction('assetLibrary','readonly'),q=tx.objectStore('assetLibrary').getAll();
-               q.onsuccess=()=>{const rows=q.result||[],image=rows.find(x=>x.name===names[0]),video=rows.find(x=>x.name===names[1]);
-                if(!image||!video){db.close();resolve(false);return}
-                const th=db.transaction('blobs','readonly').objectStore('blobs').get('__tved_asset_preview__:'+video.id);
-                th.onsuccess=()=>{const b=th.result;db.close();resolve(Number(image.previewVersion)>=2&&image.width===64&&image.height===48&&Number(video.previewVersion)>=2&&Number(video.duration)>0&&video.width===320&&video.height===180&&b instanceof Blob&&b.size>0&&b.type==='image/jpeg')};
-                th.onerror=()=>{db.close();resolve(false)};
-               };
-               q.onerror=()=>{db.close();resolve(false)}};
-              r.onerror=()=>resolve(false);
-            })""",arg=names,timeout=65000)
-            state=page.evaluate(READ_STATE,names)
+            # Poll the app's asynchronous preview queue until image metadata, video
+            # metadata, and the persisted JPEG thumbnail are all complete.
+            state=wait_for_preview_state(page,names,timeout_seconds=60)
             image=state["assets"].get(names[0],{});video=state["assets"].get(names[1],{})
             blob_ok=all(state["assets"].get(n,{}).get("blobExists") and state["assets"].get(n,{}).get("blobDigest")==digests[n] and state["assets"].get(n,{}).get("blobSize")>0 for n in names)
             record("元ファイルと保存BlobのSHA-256一致",blob_ok,json.dumps({n:{"size":state["assets"].get(n,{}).get("blobSize"),"sha256Match":state["assets"].get(n,{}).get("blobDigest")==digests[n]} for n in names},ensure_ascii=False))
@@ -213,7 +227,7 @@ def main():
             })""",arg=names,timeout=30000)
             record("再読み込み後に素材カードのプレビューを再表示",True,"保存済みBlobと動画サムネイルから2件を復元")
             record("未処理JavaScript例外なし",len(page_errors)==0,"; ".join(page_errors[:5]) or "no uncaught page errors")
-            REPORT["importedFiles"]=[{"name":n,"size":Path(n).stat().st_size,"sha256":digests[n],"type":state["assets"].get(n,{}).get("type")} for n in names]
+            REPORT["importedFiles"]=[{"name":n,"size":len(png_bytes) if n==names[0] else len(webm_bytes),"sha256":digests[n],"type":state["assets"].get(n,{}).get("type")} for n in names]
             REPORT["databaseNamesInTemporaryProfile"]=page.evaluate("async () => (await indexedDB.databases()).map(x=>x.name)")
     except Exception as error:
         REPORT["fatalError"]=repr(error)
@@ -229,6 +243,9 @@ def main():
         shutil.rmtree(WEBROOT,ignore_errors=True)
         REPORT["temporaryProfileRemoved"]=not profile.exists()
         REPORT["temporaryWebrootRemoved"]=not WEBROOT.exists()
+    record("一時ChromiumプロファイルとテストWebrootを削除",
+           REPORT["temporaryProfileRemoved"] and REPORT["temporaryWebrootRemoved"],
+           json.dumps({"profileRemoved":REPORT["temporaryProfileRemoved"],"webrootRemoved":REPORT["temporaryWebrootRemoved"]}))
     REPORT["finishedAt"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     passed=sum(1 for t in REPORT["tests"] if t["passed"])
     total=len(REPORT["tests"])

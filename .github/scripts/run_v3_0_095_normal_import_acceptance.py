@@ -1,6 +1,7 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 import hashlib, json, os, shutil, struct, subprocess, tempfile, threading, time, zlib
+import imageio_ffmpeg
 
 from playwright.sync_api import sync_playwright
 
@@ -56,7 +57,7 @@ def make_png(path,w=64,h=48):
     return data
 
 def make_webm(path):
-    cmd=["ffmpeg","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","testsrc=size=320x180:rate=15",
+    cmd=[imageio_ffmpeg.get_ffmpeg_exe(),"-hide_banner","-loglevel","error","-y","-f","lavfi","-i","testsrc=size=320x180:rate=15",
          "-t","2.0","-an","-c:v","libvpx","-deadline","realtime","-cpu-used","8","-b:v","250k",
          "-pix_fmt","yuv420p","-metadata","title=TextVideoEditer import acceptance fixture",str(path)]
     result=subprocess.run(cmd,capture_output=True,text=True)

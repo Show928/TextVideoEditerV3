@@ -1,0 +1,49 @@
+name: V3.0.095 responsive and touch acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_mobile_layout_acceptance.py"
+      - ".github/workflows/v3_0_095_mobile_layout_acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-095-mobile-layout
+  cancel-in-progress: true
+
+jobs:
+  mobile-layout:
+    name: ${{ matrix.browser }} responsive touch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright browser and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Run responsive layout and touch interaction checks
+        run: python .github/scripts/run_v3_0_095_mobile_layout_acceptance.py --browser ${{ matrix.browser }}
+      - name: Upload responsive touch report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.095-mobile-layout-${{ matrix.browser }}
+          path: test-results/V3.0.095_mobile_layout_${{ matrix.browser }}.json
+          if-no-files-found: warn
+          retention-days: 14

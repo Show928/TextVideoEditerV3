@@ -90,12 +90,21 @@ NATIVE_QUOTA_PROBE = r"""async size => {
  const blob=new Blob([data],{type:'application/octet-stream'});
  const outcome=await new Promise(resolve=>{
   const tx=db.transaction('blobs','readwrite');
-  let requestErrorName='',requestErrorMessage='',transactionErrorName='',transactionErrorMessage='';
+  let requestSucceeded=false,requestErrorName='',requestErrorMessage='',transactionErrorName='',transactionErrorMessage='';
+  let abortEventErrorName='',abortEventErrorMessage='';
   const req=tx.objectStore('blobs').put(blob,'v3095-native-quota-probe');
+  req.onsuccess=()=>{requestSucceeded=true;};
   req.onerror=()=>{requestErrorName=req.error?.name||'';requestErrorMessage=req.error?.message||'';};
   tx.onerror=()=>{transactionErrorName=tx.error?.name||'';transactionErrorMessage=tx.error?.message||'';};
-  tx.oncomplete=()=>resolve({completed:true,requestErrorName,requestErrorMessage,transactionErrorName,transactionErrorMessage});
-  tx.onabort=()=>resolve({completed:false,requestErrorName,requestErrorMessage,transactionErrorName,transactionErrorMessage});
+  tx.oncomplete=()=>resolve({completed:true,requestSucceeded,requestErrorName,requestErrorMessage,transactionErrorName,transactionErrorMessage,abortEventErrorName,abortEventErrorMessage});
+  tx.onabort=event=>{
+   const error=tx.error||event?.target?.error||null;
+   transactionErrorName=error?.name||transactionErrorName;
+   transactionErrorMessage=error?.message||transactionErrorMessage;
+   abortEventErrorName=event?.target?.error?.name||'';
+   abortEventErrorMessage=event?.target?.error?.message||'';
+   resolve({completed:false,requestSucceeded,requestErrorName,requestErrorMessage,transactionErrorName,transactionErrorMessage,abortEventErrorName,abortEventErrorMessage});
+  };
  });
  db.close();
  return outcome;

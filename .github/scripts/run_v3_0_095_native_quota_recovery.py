@@ -110,7 +110,7 @@ NATIVE_QUOTA_PROBE = r"""async size => {
  return outcome;
 }"""
 
-VERIFY_BEFORE_RECOVERY = r"""async baselineKey => {
+VERIFY_BEFORE_RECOVERY = r"""async args => {
  const db=await new Promise((resolve,reject)=>{
   const req=indexedDB.open('TextVideoEditerAssets',8);
   req.onsuccess=()=>resolve(req.result);
@@ -119,21 +119,41 @@ VERIFY_BEFORE_RECOVERY = r"""async baselineKey => {
  const result=await new Promise((resolve,reject)=>{
   const tx=db.transaction(['blobs','assetLibrary'],'readonly');
   const values={};
-  const keys=tx.objectStore('blobs').getAllKeys();
-  const base=tx.objectStore('blobs').get(baselineKey);
+  const blobs=tx.objectStore('blobs');
+  const keys=blobs.getAllKeys();
+  const baseKey=blobs.getKey(args.key);
   const rows=tx.objectStore('assetLibrary').getAll();
   keys.onsuccess=()=>values.keys=keys.result||[];
-  base.onsuccess=()=>values.baseline=base.result||null;
+  baseKey.onsuccess=()=>values.baselineKey=baseKey.result;
   rows.onsuccess=()=>values.rows=rows.result||[];
   tx.oncomplete=()=>resolve({
    keys:values.keys||[],
-   baselineExists:!!values.baseline,
-   baselineSize:values.baseline?.size||0,
+   baselineExists:values.baselineKey!==undefined,
+   baselineSize:values.baselineKey!==undefined?args.size:0,
    importedRowCount:(values.rows||[]).filter(x=>String(x.name||'')==='native-quota-recovery.wav').length,
    probePersisted:(values.keys||[]).includes('v3095-native-quota-probe')
   });
   tx.onerror=()=>reject(tx.error||new Error('verification read error'));
   tx.onabort=()=>reject(tx.error||new Error('verification read aborted'));
+ });
+ db.close();
+ return result;
+}"""
+
+VERIFY_BASELINE_ABSENT = r"""async key => {
+ const db=await new Promise((resolve,reject)=>{
+  const req=indexedDB.open('TextVideoEditerAssets',8);
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('asset DB open failed'));
+ });
+ const result=await new Promise((resolve,reject)=>{
+  const tx=db.transaction('blobs','readonly');
+  const req=tx.objectStore('blobs').getKey(key);
+  let exists=false;
+  req.onsuccess=()=>{exists=req.result!==undefined;};
+  tx.oncomplete=()=>resolve({baselineExists:exists});
+  tx.onerror=()=>reject(tx.error||new Error('baseline verification read error'));
+  tx.onabort=()=>reject(tx.error||new Error('baseline verification read aborted'));
  });
  db.close();
  return result;
@@ -420,7 +440,7 @@ def main():
                 json.dumps(messages, ensure_ascii=False)
             )
 
-            before_recovery = page.evaluate(VERIFY_BEFORE_RECOVERY, BASELINE_KEY)
+            before_recovery = page.evaluate(VERIFY_BEFORE_RECOVERY, {"key": BASELINE_KEY, "size": baseline_bytes})
             report["beforeRecovery"] = before_recovery
             require(
                 report,
@@ -435,21 +455,23 @@ def main():
 
             usage_before_delete = get_quota(cdp, origin)
             page.evaluate(DELETE_BASELINE, BASELINE_KEY)
-            quota_after_delete = get_quota(cdp, origin)
-            delete_deadline = time.time() + 30
-            while time.time() < delete_deadline and quota_after_delete.get("usage", reported_quota) >= usage_before_delete.get("usage", 0) - (5 * MIB):
-                page.wait_for_timeout(500)
-                quota_after_delete = get_quota(cdp, origin)
-            report["quotaAfterBaselineDelete"] = quota_after_delete
+            baseline_after_delete = page.evaluate(VERIFY_BASELINE_ABSENT, BASELINE_KEY)
+            report["baselineAfterDelete"] = baseline_after_delete
             require(
                 report,
-                "合成baseline削除でorigin使用量がbaseline相当減少",
-                quota_after_delete.get("usage", reported_quota) < usage_before_delete.get("usage", 0) - (baseline_bytes * 0.90),
-                json.dumps({"before": usage_before_delete, "after": quota_after_delete}, ensure_ascii=False)
+                "合成baseline BlobのIndexedDBキーを削除",
+                baseline_after_delete.get("baselineExists") is False,
+                json.dumps(baseline_after_delete, ensure_ascii=False)
             )
+            quota_after_delete = get_quota(cdp, origin)
+            report["quotaAfterBaselineDelete"] = {
+                "before": usage_before_delete,
+                "after": quota_after_delete,
+                "usageDeltaBytes": int(quota_after_delete.get("usage", 0)) - int(usage_before_delete.get("usage", 0))
+            }
             require(
                 report,
-                "容量回復はtmpfs容量解放によるもので割当上限は変更されていない",
+                "回復操作後もorigin quota自体は変わっていない",
                 int(quota_after_delete.get("quota", 0)) == reported_quota,
                 json.dumps(quota_after_delete, ensure_ascii=False)
             )

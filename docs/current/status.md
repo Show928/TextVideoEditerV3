@@ -46,6 +46,7 @@
 | V3.0.095 ブラウザー互換性スモーク | **Chromium・Firefox・WebKit 各12 / 12（計36 / 36）** | IndexedDB、Web Locks、Web Crypto、PNG追加、Blob照合、再読み込み、クリーンアップ |
 | V3.0.095 レスポンシブ／タッチ操作 | **Chromium・Firefox・WebKit 各28 / 28（計84 / 84）** | 390／360／320px、横はみ出し、タブ・検索・表示切替、ダイアログ |
 | V3.0.095 拡張メディア・大容量素材インポート | **Chromium・Firefox・WebKit 各39 / 39（計117 / 117）** | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Blob SHA-256、プレビュー、共通items、再読込 |
+| V3.0.095 ネイティブ容量超過・回復 | **21 / 21** | 192 MiB origin quotaの隔離Chromium、QuotaExceededError、失敗保全、容量解放後の再取込 |
 | V3.0.090 バックアップ復元 | **7 / 7** | 復元機能の専用隔離DB試験。現行アプリの初回移行試験ではない |
 
 すべて失敗0件。各試験のRun・試験条件・制限は[TESTING.md](../../TESTING.md)と[検証レポート一覧](../../reports/README.md)に記録している。
@@ -68,6 +69,15 @@
 - 32 MiB WAVの保存に成功したが、ネイティブquotaを枯渇させた試験ではない。
 - 詳細：[拡張メディア・大容量素材レポート](../../reports/V3.0.095_extended_media_import_2026-12-11.md)、[GitHub Actions](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)。
 
+### ネイティブ容量超過・回復試験（21 / 21）
+
+- Linux CIの320 MiB tmpfs上に新規Chromium profileを作成。Chromiumが報告したorigin quotaは192 MiBで、CDP overrideは未使用。
+- 99 MiB baseline保存後の追加書込みでnative `QuotaExceededError` を確認。素材追加UIの失敗通知、baseline保持、失敗素材未登録を検証。
+- baseline削除後、同じ約99 MiB WAVを素材追加UIから再取込。Blob SHA-256、メタデータ、共通items参照、再読込後のカード表示を確認。
+- 21/21成功、未処理JavaScript例外0件。一時profile・tmpfs・Webroot・合成WAVを削除。
+- 詳細：[容量超過・回復レポート](../../reports/V3.0.095_native_quota_recovery_2026-12-11.md) ／ [GitHub Actions](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861)。
+- 制限：Linux CI上のChromiumの隔離quota試験。物理端末の既定quota、Safari／Firefox／WebKit、モバイル実機は未検証。
+
 ## 4. 未完了・未検証の項目
 
 | 優先度 | 項目 | 現状 |
@@ -76,7 +86,6 @@
 | 高 | 実ユーザーデータの移行 | 未実施。読み取り専用棚卸し・完全バックアップ・内容確認・明示操作が必要 |
 | 中 | macOS／iOS Safari実機 | Playwright WebKitは12/12成功。Safari実機でのIndexedDB・ファイル操作は未検証 |
 | 中 | iOS／Android実端末 | OSキーボード、セーフエリア、画面回転、実機上の編集・素材管理操作は未検証 |
-| 中 | ネイティブ容量上限・回復 | QuotaExceededErrorの決定的注入試験は成功。ブラウザーのネイティブ容量を実際に使い切る試験は未実施 |
 | 中 | DB接続拒否・恒久障害 | 利用者向け通知、再試行・復旧経路の追加検証が必要 |
 | 中 | 別ブラウザー・別端末間の同時編集 | 同一Chromium内2タブ以外は未検証 |
 
@@ -86,14 +95,13 @@
 
 1. **ブラウザー互換性**：macOS／iOS Safari実機でIndexedDB、Web Locks、素材追加・再読み込みを確認する。Playwright WebKitとSafari実機は別扱いとする。
 2. **実端末検証**：iOS／AndroidでOSキーボード、セーフエリア、画面回転と主要操作を確認する。
-3. **容量・障害回復**：ネイティブ容量上限・回復、DB接続拒否・恒久障害を隔離環境で確認する。
-4. **障害回復**：DB接続拒否・恒久障害の通知、再試行・復旧経路を検証する。
-5. **初回移行UIの隔離試験**：まず合成データの一時プロファイルで移行UIを検証する。実データは読み取り専用棚卸しと完全バックアップの検証後に限って扱う。
+3. **障害回復**：DB接続拒否・恒久障害の通知、再試行・復旧経路を隔離環境で検証する。
+4. **初回移行UIの隔離試験**：まず合成データの一時プロファイルで移行UIを検証する。実データは読み取り専用棚卸しと完全バックアップの検証後に限って扱う。
 
 ## 6. データ保護上の固定条件
 
 - 既存の素材DBスキーマ、Object Store、キー、Blob保存形式を不用意に変更しない。
 - プロジェクト本文、素材Blob、サムネイル、自動保存、復旧データ、編集履歴を共通管理のために複製・削除しない。
-- 試験は新規の一時プロファイルと合成データを基本とし、試験終了後に削除する。
+- 試験は新規の一時プロファイルと合成データを基本とし、試験終了後に削除する。ネイティブquota試験ではChromium profileを320 MiBのtmpfsへ隔離し、tmpfsも解除する。
 - 実ユーザーデータの移行・更新・削除は、読み取り棚卸し、完全バックアップの作成・検証・保存確認、対象内容の確認、利用者の明示操作より前に実行しない。
 - 静的検査・隔離試験の成功を、実データ移行や全ブラウザーでの動作保証と同一視しない。

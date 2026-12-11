@@ -23,6 +23,7 @@
 | V3.0.095 ブラウザー互換性スモーク | **Chromium・Firefox・WebKit 各12 / 12（計36 / 36）** | [48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820) | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob SHA-256・共通参照・再読み込み、各エンジンでクリーンアップ |
 | V3.0.095 レスポンシブ／タッチ操作 | **Chromium・Firefox・WebKit 各28 / 28（計84 / 84）** | [48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292) | 390／360／320px、横はみ出し、タブ・検索・表示形式・新規作成ダイアログ |
 | V3.0.095 拡張メディア・大容量素材インポート | **Chromium・Firefox・WebKit 各39 / 39（計117 / 117）** | [48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Blob SHA-256、プレビュー、共通items、再読込 |
+| V3.0.095 ネイティブ容量超過・回復 | **21 / 21** | [48797232861](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861) | tmpfs隔離Chromium、native QuotaExceededError、失敗時の保持、容量解放後の再取込・再読込 |
 
 上表の完了済み試験は失敗0件。ブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功し、計36/36。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の試験は同期・障害経路等の限定試験であり、同一範囲の再実行ではない。
 
@@ -112,6 +113,18 @@
 - **制限：** 32 MiB保存は最大サイズやネイティブ容量上限の保証ではなく、ネイティブquota枯渇・回復試験ではない。音声の実出力再生、長時間動画全編・シーク、初回移行UI、手動OSファイルダイアログ、実Safari、iOS／Android実端末、実ユーザーデータは対象外。
 - 詳細：[V3.0.095拡張メディア・大容量素材レポート](./reports/V3.0.095_extended_media_import_2026-12-11.md)。
 
+### 3.9 V3.0.095 ネイティブ容量超過・回復（21 / 21）
+
+- GitHub Actions：[Run 48797232861](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861)。[JSON Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861/artifacts/16528032046)。
+- Ubuntu runner上で新規Chromium persistent profileを320 MiBのtmpfsへ隔離。Chromiumのorigin quota実測値は192 MiB（201,326,592 bytes）。CDP quota overrideは使用していない。
+- 合成baseline Blob（103,809,024 bytes）を保存後、同サイズのIndexedDB追加書込みがcommit時にabortし、transaction errorが `QuotaExceededError` になることを確認。IndexedDBのput差替え・エラー注入なし。
+- 素材ライブラリの通常UIから約99 MiBの合成WAVを追加すると容量不足通知が表示され、失敗素材のBlob／メタデータは作成されず、baseline Blobは保持された。
+- baseline Blobだけを削除し、IndexedDBキーの消失を確認。origin quotaは同じ192 MiBのまま、usageは103,832,917 bytesから24,984 bytesに減少。
+- 同じWAV（103,809,068 bytes）をUIから再取込でき、Blob SHA-256（`914304476ae8b5696fdaddb782164575e840294e3009cec5268989ce49bcdfaf`）、素材メタデータ、共通itemsのassetLibrary参照、再読込後の素材カードを確認。
+- **21 / 21成功、未処理JavaScript例外0件。** 一時profile、Webroot、合成ファイル、320 MiB tmpfsを削除。
+- **制限：** Linux CI上のtmpfsで制御したChromium quotaであり、物理端末や通常利用環境の既定quotaを測定したものではない。Firefox／WebKit／Safari実機、iOS／Android実端末、初回移行UI、手動OSファイルダイアログ、実ユーザーデータは対象外。
+- 詳細：[V3.0.095 ネイティブ容量超過・回復レポート](./reports/V3.0.095_native_quota_recovery_2026-12-11.md)。
+
 ## 4. 未完了・未検証の試験
 
 | 優先度 | 試験 | 未確認の内容 |
@@ -120,7 +133,6 @@
 | 高 | 実ユーザーデータ | 読み取り専用棚卸し、完全バックアップ、指紋・件数照合。移行そのものは未実施 |
 | 中 | macOS／iOS Safari実機 | Playwright WebKitの限定スモークは12/12成功。Safari実機でのIndexedDB・ファイル操作は未検証 |
 | 中 | iOS／Android実端末 | OSキーボード、セーフエリア、画面回転、実機での編集・素材管理操作 |
-| 中 | ネイティブ容量上限と回復 | 実容量上限の挙動、容量解放後の再試行 |
 | 中 | DB接続拒否・恒久障害 | 利用者向け診断、再試行、復旧案内 |
 | 中 | 異なるブラウザー・端末間の競合 | 同一Chromium内2タブ以外の同期挙動 |
 
@@ -128,13 +140,13 @@
 
 1. macOS／iOS Safari実機でIndexedDB・Web Locks・素材の追加／再読込を確認する。Playwright WebKitの結果をSafari実機の合格扱いにしない。
 2. iOS／Android実端末でOSキーボード、セーフエリア、画面回転、主要操作を確認する。
-3. ネイティブ容量上限・容量解放後の回復、DB接続拒否・恒久障害を隔離環境で検証する。
+3. DB接続拒否・恒久障害の通知、再試行・復旧経路を隔離環境で検証する。
 4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
 
 ## 6. 安全範囲
 
 - 受け入れ試験は新規一時プロファイルと合成データを基本とし、既存ユーザープロファイルや本番DBを開かない。
-- 試験用プロファイル・データは試験終了時に削除する。
+- 試験用プロファイル・データは試験終了時に削除する。ネイティブquota試験では320 MiBの一時tmpfs上にChromium profileを置き、tmpfsも終了時に解除する。
 - QuotaExceededErrorの注入試験とネイティブquota枯渇試験を混同しない。
 - 静的検査・隔離ブラウザー試験の成功を、実ユーザーデータ移行・全ブラウザー互換性・全操作の完全E2Eと同一視しない。
 - 実ユーザーデータの移行・変更・削除は、読み取り専用棚卸し、完全バックアップ作成・検証・端末保存確認、対象内容確認、利用者の明示操作がそろうまで行わない。

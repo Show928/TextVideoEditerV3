@@ -184,7 +184,7 @@ READ_IMPORT_STATE = r"""async filename => {
  });
  const row=rows.find(x=>x && x.name===filename);
  if (!row) { legacy.close(); return {found:false}; }
- const blob=await read(legacy,'blobs',String(row.id));
+ const blob=await read(legacy,'blobs',row.id);
  const common=await open('TextVideoEditerRepository');
  const item=await read(common,'items','asset:'+encodeURIComponent(String(row.id)));
  let digest='';

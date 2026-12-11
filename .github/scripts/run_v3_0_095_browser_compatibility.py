@@ -359,7 +359,13 @@ def main():
                                     "size":len(png_bytes),"sha256":png_digest}
     except Exception as error:
         report["fatalError"]=repr(error)
-        print("FATAL | "+engine+" | "+repr(error),flush=True)
+        report["tests"].append({
+            "name":"ブラウザー互換性試験の実行",
+            "passed":False,
+            "detail":repr(error),
+            "at":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
+        })
+        print("FAIL | "+engine+" | browser compatibility flow | "+repr(error),flush=True)
         if page_errors:
             report["pageErrors"]=page_errors
     finally:

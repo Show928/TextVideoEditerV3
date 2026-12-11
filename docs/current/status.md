@@ -14,12 +14,13 @@
 | ブランチ | `main` のみ |
 | ブラウザー互換性試験対象main | `7023fb25f5c1c1db087545e448f904f4f43d9a99` |
 | 正常系素材インポート試験対象コミット | `918bb692ce5033e6bf2370220bbfca07ea62ced3` |
+| ネイティブ容量超過・回復試験対象コミット | `57a234d3d938b768b2956006c876f6013476002e` |
 | 最新アプリ | V3.0.095 |
 | `index.html` SHA | `2dc79967a22d67799191c057279666e189e0400d` |
 | V3.0.095版HTML SHA | `2dc79967a22d67799191c057279666e189e0400d` |
 | HTMLファイル数 | 9 |
-| アプリ更新・検証Workflow | [Run 48780552876](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552876) 成功 |
-| GitHub Pages Build | [Run 48780551550](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780551550) 成功 |
+| アプリ更新・検証Workflow | [Run 48797847615](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797847615) 成功 |
+| GitHub Pages Build | [Run 48797846796](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797846796) 成功 |
 
 `index.html` とV3.0.095版HTMLのBlob SHAは一致している。直近のアプリ生成・デプロイとPages Buildはいずれも成功。今回の作業は文書整理であり、アプリ本体・バージョンは変更しない。
 

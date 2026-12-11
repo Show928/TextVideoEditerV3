@@ -6,7 +6,7 @@
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer
 - 計画の参照元：TextMusicEditer V0.0.084 / TextVideoEditer V3.0.077
-- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。拡張メディア・大容量素材インポートはChromium・Firefox・WebKit各39/39、計117/117。追加のブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功、合計36/36。Playwright WebKitはSafari実機とは区別する。すべて新規一時プロファイルを用いた限定試験。初回移行UI、macOS／iOS Safari実機、iOS／Android実端末（OSキーボード・セーフエリア・画面回転）、ネイティブquota枯渇、実ユーザーデータ移行は未完了。Playwrightのレスポンシブ／タッチ試験は390／360／320pxで3エンジン各28/28成功。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
+- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。拡張メディア・大容量素材インポートはChromium・Firefox・WebKit各39/39、計117/117。追加のブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功、合計36/36。Playwright WebKitはSafari実機とは区別する。すべて新規一時プロファイルを用いた限定試験。tmpfs隔離Chromiumでのネイティブquota枯渇・回復は21/21成功。初回移行UI、macOS／iOS Safari実機、iOS／Android実端末（OSキーボード・セーフエリア・画面回転）、DB接続拒否・恒久障害の回復、実ユーザーデータ移行は未完了。Playwrightのレスポンシブ／タッチ試験は390／360／320pxで3エンジン各28/28成功。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
 - 更新ルール：実装の進行・仕様変更・検証結果を、このMDへ継続して追記する。各バージョンのHTML更新時にも本計画を更新する。
 
 
@@ -19,7 +19,7 @@
 - 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15。V3.0.090復元専用試験は7/7。
 - すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
 - 追加スモーク：Chromium・Firefox・WebKit各12/12成功、計36/36。実Safariの検証とは区別する。
-- 次の優先作業は、macOS／iOS Safari実機、iOS／Android実端末のOSキーボード・セーフエリア・画面回転、ネイティブquota枯渇と回復、初回移行UIの隔離試験。
+- 次の優先作業は、macOS／iOS Safari実機、iOS／Android実端末のOSキーボード・セーフエリア・画面回転、DB接続拒否・恒久障害の回復、初回移行UIの隔離試験。
 - 最新の課題・試験範囲・データ保護条件は [開発状況](./status.md) と [TESTING.md](../../TESTING.md) を参照する。
 
 本ファイルの後続セクションは設計判断とリリースごとの履歴を残す。過去時点の「次の作業」「未検証」記載は当時のスナップショットであり、現行の優先順位は上記の現況文書を正とする。
@@ -1085,3 +1085,20 @@ TextMusicEditer V0.0.084のタイトル画面にあるプロジェクト・素�
 - すべて新規一時プロファイルと合成ファイルを使用。合成migration markerによる移行済み経路であり、初回移行UI・実ユーザーデータは対象外。終了時に一時プロファイル・Webroot・合成ファイルを削除。
 - **制限：** 32 MiB保存は最大サイズやネイティブquota上限の保証ではない。ネイティブ容量枯渇・回復、音声出力の実再生、長時間動画の全編再生・シーク、手動OSファイルダイアログ、macOS／iOS Safari実機、iOS／Android実端末は未検証。
 - 詳細：[reports/V3.0.095_extended_media_import_2026-12-11.md](../../reports/V3.0.095_extended_media_import_2026-12-11.md)。
+
+
+---
+
+## V3.0.095 追補：ネイティブ容量超過・回復受け入れ試験（2026-12-11）
+
+- GitHub Actions：[Run 48797232861](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861)、[JSON Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861/artifacts/16528032046)。
+- 新規Chromium persistent profileを320 MiBの一時tmpfsへ配置。Chromiumのorigin quota実測値は192 MiB（201,326,592 bytes）、CDP quota overrideは使用していない。
+- 103,809,024-byteの合成baseline Blobを保存後、同サイズのIndexedDB追加書込みがcommit時にabort。transaction errorはnative `QuotaExceededError`。put境界へのエラー注入なし。
+- アプリの素材追加UIから約99 MiB WAVを投入すると容量不足通知が出て、失敗素材のBlob／assetLibrary recordは作られず、baseline Blobは保持された。
+- baselineを削除し、キー消失を確認。origin quotaは192 MiBのまま、usageは103,832,917 bytesから24,984 bytesへ低下。
+- 同じWAV（103,809,068 bytes）を素材追加UIから再取込し、元ファイルとのSHA-256一致（`914304476ae8b5696fdaddb782164575e840294e3009cec5268989ce49bcdfaf`）、assetLibrary metadata、共通itemsのstorageRef、再読込後のカード表示を確認。
+- **21 / 21成功、失敗0件。** JavaScript未処理例外なし。tmpfs、ブラウザープロファイル、Webroot、合成WAVは削除済み。
+- **制限：** Linux CI上でtmpfsにより制御したChromium quotaの試験であり、実機の既定quotaの測定ではない。Firefox／WebKit／Safari実機、iOS／Android、初回移行UI、実ユーザーデータは対象外。
+- アプリHTML、index.html、DBスキーマおよび実ユーザーデータは変更なし。試験スクリプト・workflow・文書のみを更新。
+
+**次の作業：** DB接続拒否・恒久障害の利用者向け通知と回復経路を隔離環境で確認する。初回移行UIは合成データから検証し、実ユーザーデータは読み取り専用棚卸し・完全バックアップ・明示確認がそろうまで扱わない。

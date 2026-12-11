@@ -14,12 +14,15 @@
 | V3.0.095 | [複数タブ同期受け入れ](./V3.0.095_multitab_sync_acceptance_2026-12-08.md) | 2タブ同時更新5回・後続更新・item／link整合性、6 / 6成功 |
 | V3.0.095 | [DB障害・容量エラー受け入れ](./V3.0.095_storage_failure_acceptance_2026-12-08.md) | DB blockedタイムアウト／解除後再接続、素材追加UIのQuotaExceededError失敗経路、9 / 9成功 |
 | V3.0.095 | [正常系素材インポート・プレビュー受け入れ](./V3.0.095_normal_import_acceptance_2026-12-09.md) | PNG・WebMの実ファイル入力、Blob SHA-256一致、メタデータ・プレビュー・共通items、再読み込み、15 / 15成功 |
+| V3.0.095 | [ブラウザー互換性スモーク](./V3.0.095_browser_compatibility_2026-12-11.md) | Chromium・Firefox各12 / 12成功。WebKitは依存関係インストール中で未確定 |
 
 ## V3.0.094試験監査
 
 - [受け入れ試験監査レポート](./V3.0.094_acceptance_audit_2026-12-08.md)
 
 ## 最新の実ブラウザー試験
+
+- [V3.0.095 ブラウザー互換性スモーク・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)
 
 - [V3.0.095 正常系素材インポート試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606/artifacts/16251735090)
 

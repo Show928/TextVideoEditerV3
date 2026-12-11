@@ -35,6 +35,7 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 | V3.0.095 複数タブ競合 | 6 / 6 | 同一Chromium内2タブ、同時更新、item／link整合性 |
 | V3.0.095 DB blocked・容量エラー | 9 / 9 | blockedタイムアウト・再接続、QuotaExceededError時の失敗処理 |
 | V3.0.095 正常系素材インポート | 15 / 15 | PNG・WebM、Blob SHA-256、メタデータ、プレビュー、再読込 |
+| V3.0.095 ブラウザー互換性スモーク | Chromium 12 / 12、Firefox 12 / 12 | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob照合・再読込。WebKitは依存関係インストール中で未確定 |
 | V3.0.090 バックアップ復元 | 7 / 7 | 専用IndexedDB上の型復元、原子性、ロールバック等 |
 
 いずれも記録上の失敗は0件です。すべて隔離環境・合成データによる限定試験であり、全機能の完全E2Eや実ユーザーデータの安全性を保証するものではありません。
@@ -42,7 +43,7 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 ### 未完了・未検証
 
 - 初回メタデータ移行UIとバックアップ確認ゲートの一連の受け入れ試験。
-- Firefox／Safari（WebKit）でのIndexedDB・Web Locks・素材操作。
+- Playwright WebKitの同試験（依存関係インストール中で未確定）。macOS／iOS Safariの実機試験。
 - スマートフォン、タッチ操作、幅320pxでの表示。
 - ブラウザーのネイティブ容量上限を実際に使い切る試験と、その後の回復。
 - 音声・その他形式・大容量素材のインポート試験。
@@ -50,7 +51,7 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 
 正常系素材インポート15 / 15は、新規一時Chromiumプロファイルで合成済み移行マーカーを使い、PNGとWebMをアプリの素材追加UIから取り込んだ試験です。初回移行UIや人間によるOSファイルダイアログ操作は対象外です。QuotaExceededError試験は保存境界への決定的注入であり、ネイティブ容量上限の実枯渇試験ではありません。
 
-詳細は[現行の開発状況](./docs/current/status.md)、[試験・受け入れ確認ガイド](./TESTING.md)、[検証レポート一覧](./reports/README.md)を参照してください。
+ブラウザー試験の詳細：[V3.0.095ブラウザー互換性レポート](./reports/V3.0.095_browser_compatibility_2026-12-11.md)。詳細は[現行の開発状況](./docs/current/status.md)、[試験・受け入れ確認ガイド](./TESTING.md)、[検証レポート一覧](./reports/README.md)を参照してください。
 
 ## Git運用
 

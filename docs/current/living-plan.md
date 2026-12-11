@@ -6,11 +6,11 @@
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer
 - 計画の参照元：TextMusicEditer V0.0.084 / TextVideoEditer V3.0.077
-- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離Chromiumで検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。すべて新規一時プロファイルを用いた限定試験。初回移行UI、Firefox／Safari、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
+- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。追加のブラウザー互換性スモークはChromium・Firefoxが各12/12成功し、Playwright WebKitは依存関係インストール中で未確定。すべて新規一時プロファイルを用いた限定試験。初回移行UI、macOS／iOS Safari実機、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
 - 更新ルール：実装の進行・仕様変更・検証結果を、このMDへ継続して追記する。各バージョンのHTML更新時にも本計画を更新する。
 
 
-## 現行状況サマリー（2026-12-09）
+## 現行状況サマリー（2026-12-11）
 
 - 現行アプリ：V3.0.095。公開先は https://show928.github.io/TextVideoEditerV3/。
 - 正常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`。ブランチはmainのみ。
@@ -18,7 +18,8 @@
 - 最新Deploy Run [48232928473](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928473) はHTML・インラインJavaScript検証とPages Deployまで成功。
 - 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15。V3.0.090復元専用試験は7/7。
 - すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
-- 次の優先作業は、Firefox／Safari、スマートフォン・320px幅、ネイティブquota枯渇と回復、初回移行UIの隔離試験。
+- 追加スモーク：Chromium 12/12、Firefox 12/12。Playwright WebKitは依存関係インストール中で未確定。実Safariの検証とは区別する。
+- 次の優先作業は、WebKit試験の完了、macOS／iOS Safari実機・スマートフォン320px幅、ネイティブquota枯渇と回復、初回移行UIの隔離試験。
 - 最新の課題・試験範囲・データ保護条件は [開発状況](./status.md) と [TESTING.md](../../TESTING.md) を参照する。
 
 本ファイルの後続セクションは設計判断とリリースごとの履歴を残す。過去時点の「次の作業」「未検証」記載は当時のスナップショットであり、現行の優先順位は上記の現況文書を正とする。
@@ -1055,3 +1056,17 @@ TextMusicEditer V0.0.084のタイトル画面にあるプロジェクト・素�
 3. 音声形式・他の画像／動画形式・重複・複数選択・大容量ファイルのインポートを追加検証。
 4. ネイティブ容量不足と回復、DB接続拒否・恒久障害を隔離環境で検証。
 5. 初回移行UIを合成データの一時プロファイルで検証。実データ移行は棚卸し・完全バックアップ・明示操作の条件を維持する。
+
+
+---
+
+## V3.0.095 追補：ブラウザー互換性スモーク（2026-12-11）
+
+- GitHub Actions：[Run 48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)。
+- ChromiumとFirefoxは各12 / 12成功。IndexedDB、Web Locks、Web Crypto、アプリ起動、PNG素材追加、Blob SHA-256照合、共通items参照、再読み込み後の保持を確認。
+- Chromium Artifact：[16520376154](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16520376154)。Firefox Artifact：[16521635780](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16521635780)。
+- WebKitジョブはPlaywright／OS依存関係のインストール中で、確認時点で試験本体は未開始。合否は未確定として扱う。
+- テストごとに新しい一時プロファイルと合成PNGを使用し、終了時にプロファイルとWebrootの削除を確認。実ユーザープロファイル・本番DB・実データは未使用。
+- Playwright WebKitはSafari実機試験ではない。macOS／iOS Safari、モバイルUI、WebM・音声・大容量素材は未検証。
+- アプリHTML・DBスキーマ・index.htmlは変更なし。
+- 詳細：[reports/V3.0.095_browser_compatibility_2026-12-11.md](../../reports/V3.0.095_browser_compatibility_2026-12-11.md)。

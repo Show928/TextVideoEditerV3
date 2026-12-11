@@ -16,6 +16,9 @@
 - [V3.0.095 DB障害受け入れ試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)
 - V3.0.095正常系素材インポート試験を追加し、隔離Chromiumで15 / 15成功。PNG・WebMの実ファイル入力、Blob保存、プレビュー生成、共通items同期、再読み込み保持を確認。
 - [V3.0.095 正常系素材インポート・プレビュー試験（15 / 15成功）](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606)。新規一時ChromiumプロファイルでPNG／WebMを素材追加UIから入力し、Blob SHA-256、assetLibrary metadata、画像／動画preview、JPEGサムネイル、共通items同期、再読み込み後の保持を確認。合成移行マーカーを使った試験であり、初回移行UI・実ユーザーデータは対象外。
+- ブラウザー互換性スモークを追加。隔離Chromium・FirefoxでIndexedDB、Web Locks、Web Crypto、PNG追加、Blob SHA-256、共通items参照、再読み込み保持を各12 / 12成功。WebKitはPlaywright／OS依存関係のインストール中で未確定。
+- [ブラウザー互換性試験 Run 48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)。Chromium Artifact：[16520376154](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16520376154)、Firefox Artifact：[16521635780](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16521635780)。
+- Playwright WebKitはSafari実機と同一ではない。macOS／iOS Safari実機とスマートフォンUIは未検証。
 - V3.0.095アプリ本体のHTML・DBスキーマは変更なし。今回の更新は受け入れ試験コード・文書のみ。
 
 ## V3.0.094 — 2026-12-08

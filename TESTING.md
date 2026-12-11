@@ -20,8 +20,9 @@
 | V3.0.095 DB blocked・容量エラー | **9 / 9** | [48102387885](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885) | blockedタイムアウト・解除後再接続、素材選択UIでのQuotaExceededError失敗経路 |
 | V3.0.090 バックアップ復元 | **7 / 7** | [V3.0.090試験レポート](./reports/V3.0.090_acceptance_2026-12-08.md) | 専用IndexedDB上の型復元、原子性、ロールバック、Web Locks等 |
 | V3.0.095 正常系素材インポート | **15 / 15** | [48232928606](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606) | PNG・WebMのfile input、Blob SHA-256一致、メタデータ、プレビュー、共通items、再読込、クリーンアップ |
+| V3.0.095 ブラウザー互換性スモーク | **Chromium 12 / 12、Firefox 12 / 12** | [48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820) | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob SHA-256・共通参照・再読み込み。WebKitは依存関係インストール中で未確定 |
 
-すべて失敗0件。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の3試験はV3.0.095で追加した同期・障害経路の限定試験であり、同一範囲の再実行ではない。
+上表の完了済み試験は失敗0件。ブラウザー互換性スモークはChromium／Firefoxが各12/12成功し、WebKitは未確定。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の試験は同期・障害経路等の限定試験であり、同一範囲の再実行ではない。
 
 ## 3. 試験ごとの条件と制限
 
@@ -76,13 +77,24 @@
 - 実ユーザーの本番DB、現行版の初回メタデータ移行、OS強制終了・電源断は対象外。
 - 詳細：[V3.0.090復元試験レポート](./reports/V3.0.090_acceptance_2026-12-08.md)。
 
+### 3.6 V3.0.095 ブラウザー互換性スモーク（Chromium／Firefox各12 / 12）
+
+- GitHub Actions：[Run 48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)。
+- Chromium Artifact：[16520376154](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16520376154)。Firefox Artifact：[16521635780](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820/artifacts/16521635780)。
+- 各ブラウザーで新規一時プロファイルを作成し、合成migration markerと128×72 PNGだけを使用。
+- IndexedDB create/write/read、Web Locks排他ロック、Web Crypto SHA-256、アプリ起動、素材追加UI、メタデータ登録、Blob SHA-256一致、共通items参照、再読み込み後の保持、JS例外なし、一時データ削除を確認。
+- Chromium・Firefoxはそれぞれ12/12成功、失敗0件。
+- **WebKitは未確定：** Playwright／OS依存関係のインストール中で、確認時点では試験本体が未開始。
+- **制限：** PNGのみのスモーク試験。Playwright WebKitはmacOS／iOS Safari実機を意味しない。Safari実機、モバイルUI、WebM／音声／大容量は対象外。
+- 詳細：[V3.0.095ブラウザー互換性レポート](./reports/V3.0.095_browser_compatibility_2026-12-11.md)。
+
 ## 4. 未完了・未検証の試験
 
 | 優先度 | 試験 | 未確認の内容 |
 |---|---|---|
 | 高 | 初回メタデータ移行UI | 移行プレビュー、バックアップ確認、明示操作、登録後の整合性 |
 | 高 | 実ユーザーデータ | 読み取り専用棚卸し、完全バックアップ、指紋・件数照合。移行そのものは未実施 |
-| 中 | Firefox／Safari（WebKit） | IndexedDB、Web Locks、ファイル選択、保存・再読込 |
+| 中 | WebKit／Safari | Playwright WebKitは依存関係インストール中で未確定。macOS／iOS Safari実機は未検証 |
 | 中 | スマートフォン | タッチ操作、編集・素材管理、390／360／320px幅 |
 | 中 | ネイティブ容量上限と回復 | 実容量上限の挙動、容量解放後の再試行 |
 | 中 | DB接続拒否・恒久障害 | 利用者向け診断、再試行、復旧案内 |
@@ -90,7 +102,7 @@
 
 ## 5. 実行順
 
-1. FirefoxとSafari／WebKitでIndexedDB・Web Locks・正常系素材保存を確認する。
+1. Playwright WebKitの依存関係導入を完了して同試験を実行し、別途macOS／iOS Safari実機での確認計画を立てる。
 2. PC・スマートフォンと320px幅で主要操作を確認する。
 3. DB接続拒否・恒久障害・ネイティブ容量上限の試験方法を隔離環境で設計する。
 4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。

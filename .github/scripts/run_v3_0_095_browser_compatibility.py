@@ -148,12 +148,8 @@ FEATURE_PROBE = r"""async () => {
  });
  await readDone;
  db.close();
- await new Promise((resolve,reject)=>{
-  const del=indexedDB.deleteDatabase(dbName);
-  del.onsuccess=resolve;
-  del.onerror=()=>reject(del.error || new Error('probe DB cleanup failed'));
-  del.onblocked=()=>reject(new Error('probe DB cleanup blocked'));
- });
+ // The probe DB is intentionally left in this disposable profile; deleting the entire profile
+ // below is more deterministic than issuing deleteDatabase while engines drain close queues.
  result.indexedDBRoundTrip = value?.ok === true;
  if (!result.indexedDBRoundTrip) throw new Error('IndexedDB round trip did not persist the test value');
  if (result.webLocks) {

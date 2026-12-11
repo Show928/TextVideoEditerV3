@@ -22,6 +22,7 @@
 | V3.0.095 正常系素材インポート | **15 / 15** | [48232928606](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606) | PNG・WebMのfile input、Blob SHA-256一致、メタデータ、プレビュー、共通items、再読込、クリーンアップ |
 | V3.0.095 ブラウザー互換性スモーク | **Chromium・Firefox・WebKit 各12 / 12（計36 / 36）** | [48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820) | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob SHA-256・共通参照・再読み込み、各エンジンでクリーンアップ |
 | V3.0.095 レスポンシブ／タッチ操作 | **Chromium・Firefox・WebKit 各28 / 28（計84 / 84）** | [48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292) | 390／360／320px、横はみ出し、タブ・検索・表示形式・新規作成ダイアログ |
+| V3.0.095 拡張メディア・大容量素材インポート | **Chromium・Firefox・WebKit 各39 / 39（計117 / 117）** | [48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Blob SHA-256、プレビュー、共通items、再読込 |
 
 上表の完了済み試験は失敗0件。ブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功し、計36/36。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の試験は同期・障害経路等の限定試験であり、同一範囲の再実行ではない。
 
@@ -98,6 +99,19 @@
 - **制限：** 実iOS／Android端末、OSキーボード、セーフエリア、画面回転、編集タイムライン、実素材の編集操作は対象外。Playwrightのタッチエミュレーションであり、実端末の認証ではない。
 - 詳細：[V3.0.095レスポンシブ・タッチ操作レポート](./reports/V3.0.095_mobile_layout_2026-12-11.md)。
 
+### 3.8 V3.0.095 拡張メディア形式・大容量素材インポート（各39 / 39、合計117 / 117）
+
+- GitHub Actions：[Run 48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)。
+- Chromium Artifact：[16525112875](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525112875)、Firefox Artifact：[16525304662](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525304662)、WebKit Artifact：[16525309846](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525309846)。
+- 各エンジンで新規一時プロファイル、合成migration marker、合成ファイル7件を使用。素材追加UIのfile inputからJPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAVを投入。
+- 7件すべてのBlob保存と元ファイルSHA-256一致、種別・MIME・容量メタデータ、共通 `items` の保存先参照、再読み込み後のBlob・メタデータ・カード表示を確認。
+- JPEG／WebP／GIFは画像プレビューと寸法、MP3／WAVは再生時間と波形、MP4は再生時間・映像寸法・JPEGサムネイルを確認。
+- 32 MiB WAV（音声データ32 MiB＋WAVヘッダー44 bytes）は保存・SHA-256・再生時間メタデータまで確認。アプリの8 MiB／90秒ガードで波形デコードを回避。
+- Chromium・Firefox・WebKitは各39/39成功、計117/117、失敗0件。JavaScript未処理例外なし。一時プロファイル・Webroot・合成ファイルを削除。
+- WAV MIMEはブラウザーにより `audio/wav`／`audio/x-wav`／`audio/vnd.wave` の別名で報告されるため、これらを許容。
+- **制限：** 32 MiB保存は最大サイズやネイティブ容量上限の保証ではなく、ネイティブquota枯渇・回復試験ではない。音声の実出力再生、長時間動画全編・シーク、初回移行UI、手動OSファイルダイアログ、実Safari、iOS／Android実端末、実ユーザーデータは対象外。
+- 詳細：[V3.0.095拡張メディア・大容量素材レポート](./reports/V3.0.095_extended_media_import_2026-12-11.md)。
+
 ## 4. 未完了・未検証の試験
 
 | 優先度 | 試験 | 未確認の内容 |
@@ -114,7 +128,7 @@
 
 1. macOS／iOS Safari実機でIndexedDB・Web Locks・素材の追加／再読込を確認する。Playwright WebKitの結果をSafari実機の合格扱いにしない。
 2. iOS／Android実端末でOSキーボード、セーフエリア、画面回転、主要操作を確認する。
-3. DB接続拒否・恒久障害・ネイティブ容量上限の試験方法を隔離環境で設計する。
+3. ネイティブ容量上限・容量解放後の回復、DB接続拒否・恒久障害を隔離環境で検証する。
 4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
 
 ## 6. 安全範囲

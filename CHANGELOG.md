@@ -21,6 +21,9 @@
 - Playwright WebKitはSafari実機と同一ではない。macOS／iOS Safari実機は未検証。
 - レスポンシブ／タッチ操作試験を追加。390／360／320pxで、プロジェクト／素材ライブラリの横はみ出しなし、タブ・検索・表示形式切替、新規作成ダイアログの表示・キャンセルをChromium・Firefox・WebKitで各28 / 28成功、計84 / 84。実端末・OSキーボード・セーフエリアは対象外。
 - [レスポンシブ／タッチ操作試験 Run 48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292)。Chromium Artifact：[16523973646](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523973646)、Firefox Artifact：[16523118976](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523118976)、WebKit Artifact：[16523734262](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523734262)。
+- 拡張メディア形式・大容量素材インポート受け入れ試験を追加。JPEG／WebP／GIF／MP3／WAV／MP4／32 MiB WAVを素材追加UIから入力し、Blob SHA-256、メタデータ、画像プレビュー、音声波形、MP4サムネイル、共通items、再読み込み保持を確認。Chromium・Firefox・WebKitで各39/39、計117/117成功、失敗0件。
+- [拡張メディア受け入れ試験 Run 48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)。Chromium Artifact：[16525112875](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525112875)、Firefox Artifact：[16525304662](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525304662)、WebKit Artifact：[16525309846](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525309846)。
+- 32 MiB WAVのBlob保存・再読み込みを確認したが、ネイティブ容量上限の枯渇・回復試験ではない。Playwright file chooserによる自動入力、合成migration markerの隔離試験であり、初回移行UI・実ユーザーデータは対象外。
 - V3.0.095アプリ本体のHTML・DBスキーマは変更なし。今回の更新は受け入れ試験コード・文書のみ。
 
 ## V3.0.094 — 2026-12-08

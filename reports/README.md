@@ -16,12 +16,15 @@
 | V3.0.095 | [正常系素材インポート・プレビュー受け入れ](./V3.0.095_normal_import_acceptance_2026-12-09.md) | PNG・WebMの実ファイル入力、Blob SHA-256一致、メタデータ・プレビュー・共通items、再読み込み、15 / 15成功 |
 | V3.0.095 | [ブラウザー互換性スモーク](./V3.0.095_browser_compatibility_2026-12-11.md) | Chromium・Firefox・WebKit各12 / 12成功、計36 / 36 |
 | V3.0.095 | [レスポンシブ／タッチ操作受け入れ](./V3.0.095_mobile_layout_2026-12-11.md) | 390／360／320px、Chromium・Firefox・WebKit各28 / 28成功、計84 / 84 |
+| V3.0.095 | [拡張メディア・大容量素材インポート](./V3.0.095_extended_media_import_2026-12-11.md) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Chromium・Firefox・WebKit各39 / 39成功、計117 / 117 |
 
 ## V3.0.094試験監査
 
 - [受け入れ試験監査レポート](./V3.0.094_acceptance_audit_2026-12-08.md)
 
 ## 最新の実ブラウザー試験
+
+- [V3.0.095 拡張メディア・大容量素材インポート試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)
 
 - [V3.0.095 レスポンシブ／タッチ操作試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292)
 - [V3.0.095 ブラウザー互換性スモーク・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)

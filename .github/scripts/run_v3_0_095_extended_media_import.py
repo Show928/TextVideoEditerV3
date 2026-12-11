@@ -296,9 +296,9 @@ def main():
             "extended-image.webp":{"type":"image","mime":"image/webp","preview":"image"},
             "extended-animation.gif":{"type":"image","mime":"image/gif","preview":"image"},
             "extended-audio.mp3":{"type":"audio","mime":"audio/mpeg","preview":"audio"},
-            "extended-audio.wav":{"type":"audio","mime":"audio/wav","preview":"audio"},
+            "extended-audio.wav":{"type":"audio","mime":["audio/wav","audio/vnd.wave","audio/x-wav"],"preview":"audio"},
             "extended-video.mp4":{"type":"video","mime":"video/mp4","preview":"video"},
-            "extended-large-audio.wav":{"type":"audio","mime":"audio/wav","preview":"large-audio"}
+            "extended-large-audio.wav":{"type":"audio","mime":["audio/wav","audio/vnd.wave","audio/x-wav"],"preview":"large-audio"}
         }
         names=[p.name for p in files]
         manifest={}
@@ -375,7 +375,8 @@ def main():
             for name in names:
                 row=preview_state["assets"].get(name,{})
                 exp=expected[name]
-                mime_ok=row.get("mimeType","").startswith(exp["mime"])
+                allowed_mimes=exp["mime"] if isinstance(exp["mime"],list) else [exp["mime"]]
+                mime_ok=any(row.get("mimeType","").startswith(value) for value in allowed_mimes)
                 record(name+" の種類・MIME・容量メタデータ",
                        row.get("found") and row.get("type")==exp["type"] and mime_ok and row.get("size")==manifest[name]["size"],
                        json.dumps({"type":row.get("type"),"mime":row.get("mimeType"),"size":row.get("size")},ensure_ascii=False))
@@ -412,7 +413,7 @@ def main():
             # The 32 MiB WAV is intentionally above the app's 8 MiB / 90 s waveform decode cap.
             large=full_state["assets"].get("extended-large-audio.wav",{})
             record("32 MiB大容量WAVの保存・再生時間メタデータ",
-                   large.get("blobSize")==LARGE_WAV_BYTES and large.get("duration",0)>90 and large.get("previewVersion",0)>=2 and not large.get("previewError"),
+                   large.get("blobSize")==manifest["extended-large-audio.wav"]["size"] and large.get("duration",0)>90 and large.get("previewVersion",0)>=2 and not large.get("previewError"),
                    json.dumps({"blobSize":large.get("blobSize"),"duration":large.get("duration"),
                                "previewVersion":large.get("previewVersion"),"error":large.get("previewError")},ensure_ascii=False))
             record("大容量音声では波形デコードを回避",
@@ -460,9 +461,10 @@ def main():
                        "commonItem":bool(after["assets"].get(name,{}).get("commonItem")),
                        "previewVersion":after["assets"].get(name,{}).get("previewVersion")
                    } for name in names},ensure_ascii=False))
+            displayed_names=page.locator(".hub-asset-card .hub-asset-name").all_text_contents()
             record("再読み込み後の素材カード再表示",
-                   all(name in [x.get("name") for x in after["assets"].values()] for name in names),
-                   "7件すべてを素材ライブラリから再取得")
+                   all(name in displayed_names for name in names),
+                   json.dumps({"expected":names,"displayed":displayed_names},ensure_ascii=False))
             record("未処理JavaScript例外なし",len(page_errors)==0,
                    "; ".join(page_errors[:8]) or "no uncaught page errors")
     except Exception as error:

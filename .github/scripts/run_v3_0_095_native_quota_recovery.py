@@ -251,6 +251,7 @@ def main():
         "version": "3.0.095",
         "kind": "chromium-origin-quota-enforcement-and-recovery",
         "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "tests": [],
         "quotaBytes": QUOTA_BYTES,
         "baselineBytes": BASELINE_BYTES,
         "importBytes": IMPORT_BYTES,

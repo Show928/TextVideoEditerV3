@@ -13,10 +13,10 @@
 ## 現行状況サマリー（2026-12-11）
 
 - 現行アプリ：V3.0.095。公開先は https://show928.github.io/TextVideoEditerV3/。
-- 正常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`。ブランチはmainのみ。
+- 正常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`。ネイティブ容量超過・回復試験対象コミット：`57a234d3d938b768b2956006c876f6013476002e`。ブランチはmainのみ。
 - `index.html` とV3.0.095版HTMLのSHAは `2dc79967a22d67799191c057279666e189e0400d` で一致。
-- 最新Deploy Run [48232928473](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928473) はHTML・インラインJavaScript検証とPages Deployまで成功。
-- 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15。V3.0.090復元専用試験は7/7。
+- 最新Deploy Run [48797847615](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797847615) はHTML・インラインJavaScript検証とDeployまで成功。GitHub Pages Build／Deploy [48797846796](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797846796) も成功。
+- 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15、ネイティブ容量超過・回復21/21（隔離Chromium・tmpfs）。V3.0.090復元専用試験は7/7。
 - すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
 - 追加スモーク：Chromium・Firefox・WebKit各12/12成功、計36/36。実Safariの検証とは区別する。
 - 次の優先作業は、macOS／iOS Safari実機、iOS／Android実端末のOSキーボード・セーフエリア・画面回転、DB接続拒否・恒久障害の回復、初回移行UIの隔離試験。

@@ -38,6 +38,7 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 | V3.0.095 ブラウザー互換性スモーク | Chromium・Firefox・WebKit 各12 / 12（計36 / 36） | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob照合・再読込 |
 | V3.0.095 レスポンシブ／タッチ操作 | Chromium・Firefox・WebKit 各28 / 28（計84 / 84） | 390／360／320px、横はみ出し、タブ・検索・表示切替、ダイアログ |
 | V3.0.095 拡張メディア・大容量素材インポート | Chromium・Firefox・WebKit 各39 / 39（計117 / 117） | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Blob SHA-256、プレビュー、共通items、再読込 |
+| V3.0.095 ネイティブ容量超過・回復 | Chromium 21 / 21 | 192 MiB origin quota、QuotaExceededError、失敗時の既存Blob保持、容量解放後の再取込・再読込 |
 | V3.0.090 バックアップ復元 | 7 / 7 | 専用IndexedDB上の型復元、原子性、ロールバック等 |
 
 いずれも記録上の失敗は0件です。すべて隔離環境・合成データによる限定試験であり、全機能の完全E2Eや実ユーザーデータの安全性を保証するものではありません。
@@ -47,12 +48,11 @@ TextVideoEditerのアプリ本体、開発ドキュメント、ブラウザー�
 - 初回メタデータ移行UIとバックアップ確認ゲートの一連の受け入れ試験。
 - macOS／iOS Safariの実機試験。Playwright WebKitは合格済みだが、Safari実機とは別の検証。
 - iOS／Android実端末でのソフトウェアキーボード、セーフエリア、画面回転、物理端末上の指操作。
-- ブラウザーのネイティブ容量上限を実際に使い切る試験と、その後の回復。
 - 実ユーザーデータの移行。**現時点で未実施。**
 
-正常系素材インポート15 / 15は、新規一時Chromiumプロファイルで合成済み移行マーカーを使い、PNGとWebMをアプリの素材追加UIから取り込んだ試験です。初回移行UIや人間によるOSファイルダイアログ操作は対象外です。QuotaExceededError試験は保存境界への決定的注入であり、ネイティブ容量上限の実枯渇試験ではありません。今回の32 MiB WAV試験はそのサイズの保存確認であり、最大サイズの保証ではありません。
+正常系素材インポート15 / 15は、新規一時Chromiumプロファイルで合成済み移行マーカーを使い、PNGとWebMをアプリの素材追加UIから取り込んだ試験です。初回移行UIや人間によるOSファイルダイアログ操作は対象外です。従来の9/9容量エラー試験は保存境界への決定的注入です。別途、隔離Chromiumのtmpfs上でnative QuotaExceededErrorと容量解放後の再取込を21/21で確認しました。32 MiB WAV試験はそのサイズの保存確認であり、最大サイズの保証ではありません。
 
-素材インポート試験の詳細：[拡張メディア・大容量素材レポート](./reports/V3.0.095_extended_media_import_2026-12-11.md)。ブラウザー試験の詳細：[互換性レポート](./reports/V3.0.095_browser_compatibility_2026-12-11.md) ／ [レスポンシブ・タッチ操作レポート](./reports/V3.0.095_mobile_layout_2026-12-11.md)。詳細は[現行の開発状況](./docs/current/status.md)、[試験・受け入れ確認ガイド](./TESTING.md)、[検証レポート一覧](./reports/README.md)を参照してください。
+素材インポート試験の詳細：[拡張メディア・大容量素材レポート](./reports/V3.0.095_extended_media_import_2026-12-11.md)。 ネイティブ容量試験：[容量超過・回復レポート](./reports/V3.0.095_native_quota_recovery_2026-12-11.md)。ブラウザー試験の詳細：[互換性レポート](./reports/V3.0.095_browser_compatibility_2026-12-11.md) ／ [レスポンシブ・タッチ操作レポート](./reports/V3.0.095_mobile_layout_2026-12-11.md)。詳細は[現行の開発状況](./docs/current/status.md)、[試験・受け入れ確認ガイド](./TESTING.md)、[検証レポート一覧](./reports/README.md)を参照してください。
 
 ## Git運用
 

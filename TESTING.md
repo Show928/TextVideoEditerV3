@@ -6,9 +6,10 @@
 
 - 現行アプリ：V3.0.095
 - 公開先：https://show928.github.io/TextVideoEditerV3/
-- 受け入れ試験コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`
+- 通常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`
+- ネイティブ容量超過・回復試験対象コミット：`57a234d3d938b768b2956006c876f6013476002e`
 - `index.html` とV3.0.095版HTMLのBlob SHA：`2dc79967a22d67799191c057279666e189e0400d`（一致）
-- Pages Deploy： [GitHub Actions Run 48232928517](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928517)（成功）
+- Pages Deploy： [GitHub Actions Run 48797847615](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797847615)（成功）
 
 ## 2. 受け入れ試験一覧
 

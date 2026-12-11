@@ -21,6 +21,7 @@
 | V3.0.090 バックアップ復元 | **7 / 7** | [V3.0.090試験レポート](./reports/V3.0.090_acceptance_2026-12-08.md) | 専用IndexedDB上の型復元、原子性、ロールバック、Web Locks等 |
 | V3.0.095 正常系素材インポート | **15 / 15** | [48232928606](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606) | PNG・WebMのfile input、Blob SHA-256一致、メタデータ、プレビュー、共通items、再読込、クリーンアップ |
 | V3.0.095 ブラウザー互換性スモーク | **Chromium・Firefox・WebKit 各12 / 12（計36 / 36）** | [48780552820](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820) | IndexedDB、Web Locks、Web Crypto、PNG追加・Blob SHA-256・共通参照・再読み込み、各エンジンでクリーンアップ |
+| V3.0.095 レスポンシブ／タッチ操作 | **Chromium・Firefox・WebKit 各28 / 28（計84 / 84）** | [48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292) | 390／360／320px、横はみ出し、タブ・検索・表示形式・新規作成ダイアログ |
 
 上表の完了済み試験は失敗0件。ブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功し、計36/36。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の試験は同期・障害経路等の限定試験であり、同一範囲の再実行ではない。
 
@@ -87,6 +88,16 @@
 - **制限：** PNGのみのスモーク試験。Playwright WebKitはmacOS／iOS Safari実機を意味しない。Safari実機、モバイルUI、WebM／音声／大容量は対象外。
 - 詳細：[V3.0.095ブラウザー互換性レポート](./reports/V3.0.095_browser_compatibility_2026-12-11.md)。
 
+### 3.7 V3.0.095 レスポンシブ表示・タッチ操作（3エンジン各28 / 28）
+
+- GitHub Actions：[Run 48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292)。Chromium Artifact：[16523973646](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523973646)、Firefox Artifact：[16523118976](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523118976)、WebKit Artifact：[16523734262](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292/artifacts/16523734262)。
+- 390×844、360×800、320×720 CSS px、deviceScaleFactor 2、Playwright `has_touch=True` のタッチ入力エミュレーション。
+- 各幅でプロジェクト／素材ライブラリのdocumentElement・body scrollWidthを検査。全エンジン・全幅でページ全体の横はみ出しなし。
+- 素材ライブラリへのタッチ切替、検索詳細パネルと入力、リスト／グリッド切替、プロジェクト画面への復帰、新規作成ダイアログの幅内表示、名前入力後のキャンセルを確認。
+- JavaScript例外なし。一時プロファイルとWebrootの削除を確認。各エンジン28/28、合計84/84成功。
+- **制限：** 実iOS／Android端末、OSキーボード、セーフエリア、画面回転、編集タイムライン、実素材の編集操作は対象外。Playwrightのタッチエミュレーションであり、実端末の認証ではない。
+- 詳細：[V3.0.095レスポンシブ・タッチ操作レポート](./reports/V3.0.095_mobile_layout_2026-12-11.md)。
+
 ## 4. 未完了・未検証の試験
 
 | 優先度 | 試験 | 未確認の内容 |
@@ -94,7 +105,7 @@
 | 高 | 初回メタデータ移行UI | 移行プレビュー、バックアップ確認、明示操作、登録後の整合性 |
 | 高 | 実ユーザーデータ | 読み取り専用棚卸し、完全バックアップ、指紋・件数照合。移行そのものは未実施 |
 | 中 | macOS／iOS Safari実機 | Playwright WebKitの限定スモークは12/12成功。Safari実機でのIndexedDB・ファイル操作は未検証 |
-| 中 | スマートフォン | タッチ操作、編集・素材管理、390／360／320px幅 |
+| 中 | iOS／Android実端末 | OSキーボード、セーフエリア、画面回転、実機での編集・素材管理操作 |
 | 中 | ネイティブ容量上限と回復 | 実容量上限の挙動、容量解放後の再試行 |
 | 中 | DB接続拒否・恒久障害 | 利用者向け診断、再試行、復旧案内 |
 | 中 | 異なるブラウザー・端末間の競合 | 同一Chromium内2タブ以外の同期挙動 |
@@ -102,7 +113,7 @@
 ## 5. 実行順
 
 1. macOS／iOS Safari実機でIndexedDB・Web Locks・素材の追加／再読込を確認する。Playwright WebKitの結果をSafari実機の合格扱いにしない。
-2. PC・スマートフォンと320px幅で主要操作を確認する。
+2. iOS／Android実端末でOSキーボード、セーフエリア、画面回転、主要操作を確認する。
 3. DB接続拒否・恒久障害・ネイティブ容量上限の試験方法を隔離環境で設計する。
 4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
 

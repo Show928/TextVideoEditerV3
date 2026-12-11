@@ -313,6 +313,15 @@ def main():
                 json.dumps(quota, ensure_ascii=False)
             )
 
+            app_response = page.goto(base_url + APP_NAME, wait_until="domcontentloaded", timeout=90000)
+            require(report, "V3.0.095アプリをHTTP 200で起動", bool(app_response and app_response.status == 200), str(app_response.status if app_response else "no response"))
+            page.wait_for_function(
+                "() => !!document.getElementById('hubCreateProjectBtn') && !!window.TextVideoEditerAssetHubOrganization",
+                timeout=60000
+            )
+            status = page.evaluate("() => window.TextVideoEditerAssetHubOrganization.getStatus()")
+            require(report, "共通リポジトリAPIがactive", bool(status and status.get("active") is True), json.dumps(status, ensure_ascii=False))
+
             baseline = page.evaluate(SEED_BASELINE, {"key": BASELINE_KEY, "size": BASELINE_BYTES})
             require(report, "6 MiBの合成baseline Blobを容量内に保存", baseline.get("stored") is True and baseline.get("size") == BASELINE_BYTES, json.dumps(baseline, ensure_ascii=False))
             quota_with_baseline = get_quota(cdp, origin)
@@ -323,15 +332,6 @@ def main():
                 BASELINE_BYTES <= quota_with_baseline.get("usage", 0) < QUOTA_BYTES,
                 json.dumps(quota_with_baseline, ensure_ascii=False)
             )
-
-            app_response = page.goto(base_url + APP_NAME, wait_until="domcontentloaded", timeout=90000)
-            require(report, "V3.0.095アプリをHTTP 200で起動", bool(app_response and app_response.status == 200), str(app_response.status if app_response else "no response"))
-            page.wait_for_function(
-                "() => !!document.getElementById('hubCreateProjectBtn') && !!window.TextVideoEditerAssetHubOrganization",
-                timeout=60000
-            )
-            status = page.evaluate("() => window.TextVideoEditerAssetHubOrganization.getStatus()")
-            require(report, "共通リポジトリAPIがactive", bool(status and status.get("active") is True), json.dumps(status, ensure_ascii=False))
 
             probe = page.evaluate(NATIVE_QUOTA_PROBE, IMPORT_BYTES)
             report["nativeQuotaProbe"] = probe

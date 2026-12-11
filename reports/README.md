@@ -17,6 +17,7 @@
 | V3.0.095 | [ブラウザー互換性スモーク](./V3.0.095_browser_compatibility_2026-12-11.md) | Chromium・Firefox・WebKit各12 / 12成功、計36 / 36 |
 | V3.0.095 | [レスポンシブ／タッチ操作受け入れ](./V3.0.095_mobile_layout_2026-12-11.md) | 390／360／320px、Chromium・Firefox・WebKit各28 / 28成功、計84 / 84 |
 | V3.0.095 | [拡張メディア・大容量素材インポート](./V3.0.095_extended_media_import_2026-12-11.md) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Chromium・Firefox・WebKit各39 / 39成功、計117 / 117 |
+| V3.0.095 | [ネイティブ容量超過・回復受け入れ](./V3.0.095_native_quota_recovery_2026-12-11.md) | tmpfs隔離Chromiumでnative QuotaExceededError → 失敗時保全 → 容量解放 → 約99 MiB WAV再取込、21 / 21成功 |
 
 ## V3.0.094試験監査
 
@@ -24,11 +25,10 @@
 
 ## 最新の実ブラウザー試験
 
+- [V3.0.095 ネイティブ容量超過・回復試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861)
 - [V3.0.095 拡張メディア・大容量素材インポート試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)
 
 - [V3.0.095 レスポンシブ／タッチ操作試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292)
-- [V3.0.095 ブラウザー互換性スモーク・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)
-
 - [V3.0.095 ブラウザー互換性スモーク・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48780552820)
 
 - [V3.0.095 正常系素材インポート試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606/artifacts/16251735090)

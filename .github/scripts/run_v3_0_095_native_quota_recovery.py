@@ -256,7 +256,8 @@ def main():
         "importBytes": IMPORT_BYTES,
         "notes": [
             "A fresh temporary Chromium persistent profile and localhost origin are used.",
-            "Chrome DevTools Protocol Storage.overrideQuotaForOrigin constrains the isolated origin; IndexedDB is not monkey-patched.",
+            "Chrome DevTools Protocol Storage.overrideQuotaForOrigin constrains the isolated origin and exercises Chromium storage quota enforcement; IndexedDB is not monkey-patched.",
+            "This is a controlled browser quota-manager limit, not exhaustion of the host operating system disk or a physical device default quota.",
             "A native IndexedDB write probe must produce QuotaExceededError before the app import scenario is accepted.",
             "The app is driven through its normal material-library file input using one synthetic WAV fixture.",
             "Recovery deletes only a synthetic baseline Blob in the disposable profile; the same file is then re-imported under the unchanged quota cap.",
@@ -300,6 +301,7 @@ def main():
             require(report, "合成migration markerを一時Repository DBだけに作成", seed.get("syntheticMigrationMarker") is True, json.dumps(seed, ensure_ascii=False))
 
             origin = base_url.rstrip("/")
+            report["origin"] = origin
             cdp = context.new_cdp_session(page)
             cdp.send("Storage.overrideQuotaForOrigin", {"origin": origin, "quotaSize": QUOTA_BYTES})
             quota_override_active = True
@@ -393,6 +395,10 @@ def main():
             usage_before_delete = get_quota(cdp, origin)
             page.evaluate(DELETE_BASELINE, BASELINE_KEY)
             quota_after_delete = get_quota(cdp, origin)
+            delete_deadline = time.time() + 30
+            while time.time() < delete_deadline and quota_after_delete.get("usage", QUOTA_BYTES) >= usage_before_delete.get("usage", 0) - (5 * MIB):
+                page.wait_for_timeout(500)
+                quota_after_delete = get_quota(cdp, origin)
             report["quotaAfterBaselineDelete"] = quota_after_delete
             require(
                 report,
@@ -481,7 +487,7 @@ def main():
     finally:
         if cdp and quota_override_active:
             try:
-                cdp.send("Storage.overrideQuotaForOrigin", {"origin": report.get("origin", "") or "http://127.0.0.1"})
+                cdp.send("Storage.overrideQuotaForOrigin", {"origin": report["origin"]})
                 report["quotaOverrideResetRequested"] = True
             except Exception as error:
                 report["quotaOverrideResetError"] = repr(error)

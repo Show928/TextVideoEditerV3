@@ -431,7 +431,7 @@ def main():
             page.evaluate(DELETE_BASELINE, BASELINE_KEY)
             quota_after_delete = get_quota(cdp, origin)
             delete_deadline = time.time() + 30
-            while time.time() < delete_deadline and quota_after_delete.get("usage", QUOTA_BYTES) >= usage_before_delete.get("usage", 0) - (5 * MIB):
+            while time.time() < delete_deadline and quota_after_delete.get("usage", reported_quota) >= usage_before_delete.get("usage", 0) - (5 * MIB):
                 page.wait_for_timeout(500)
                 quota_after_delete = get_quota(cdp, origin)
             report["quotaAfterBaselineDelete"] = quota_after_delete
@@ -549,8 +549,7 @@ def main():
             "temporaryProfileRemoved": not profile.exists(),
             "temporaryWebrootRemoved": not webroot.exists(),
             "syntheticFixturesRemoved": not fixtures.exists(),
-            "boundedTmpfsUnmounted": not tmpfs_mounted and not mount_root.exists(),
-            "tmpfsUnmountError": unmount_error
+            "boundedTmpfsUnmounted": not tmpfs_mounted and not mount_root.exists()
         }
 
     report["finishedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

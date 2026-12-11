@@ -43,7 +43,7 @@
 | V3.0.095 複数タブ競合 | **6 / 6** | 同一Chromium内の2タブで同時更新5回と順序指定更新 |
 | V3.0.095 DB blocked・容量エラー | **9 / 9** | blockedタイムアウト・再接続、素材選択UIからのQuotaExceededError失敗経路 |
 | V3.0.095 正常系素材インポート | **15 / 15** | PNG・WebMの実ファイル入力、Blob SHA-256、メタデータ、プレビュー、共通items、再読み込み |
-| V3.0.095 ブラウザー互換性スモーク | **Chromium 12 / 12、Firefox 12 / 12** | IndexedDB、Web Locks、Web Crypto、PNG追加、Blob照合、再読み込み。WebKitは依存関係導入中で未確定 |
+| V3.0.095 ブラウザー互換性スモーク | **Chromium・Firefox・WebKit 各12 / 12（計36 / 36）** | IndexedDB、Web Locks、Web Crypto、PNG追加、Blob照合、再読み込み、クリーンアップ |
 | V3.0.090 バックアップ復元 | **7 / 7** | 復元機能の専用隔離DB試験。現行アプリの初回移行試験ではない |
 
 すべて失敗0件。各試験のRun・試験条件・制限は[TESTING.md](../../TESTING.md)と[検証レポート一覧](../../reports/README.md)に記録している。
@@ -65,18 +65,18 @@
 |---|---|---|
 | 高 | 初回メタデータ移行UI | 合成データでの移行プレビュー、バックアップ確認、明示操作、登録後の整合性は未検証 |
 | 高 | 実ユーザーデータの移行 | 未実施。読み取り専用棚卸し・完全バックアップ・内容確認・明示操作が必要 |
-| 中 | WebKit／Safari | Chromium／Firefoxは各12/12成功。Playwright WebKitは依存関係導入中で未確定。macOS／iOS Safari実機は未検証 |
+| 中 | macOS／iOS Safari実機 | Playwright WebKitは12/12成功。Safari実機でのIndexedDB・ファイル操作は未検証 |
 | 中 | スマートフォン | 編集・素材管理、タッチ操作、幅320pxを未検証 |
 | 中 | ネイティブ容量上限・回復 | QuotaExceededErrorの決定的注入試験は成功。ブラウザーのネイティブ容量を実際に使い切る試験は未実施 |
 | 中 | 音声・その他形式・大容量素材 | インポート・プレビュー・再読み込みを未検証 |
 | 中 | DB接続拒否・恒久障害 | 利用者向け通知、再試行・復旧経路の追加検証が必要 |
 | 中 | 別ブラウザー・別端末間の同時編集 | 同一Chromium内2タブ以外は未検証 |
 
-ブラウザー互換性試験の詳細：[V3.0.095ブラウザー互換性レポート](../../reports/V3.0.095_browser_compatibility_2026-12-11.md)。Chromium／Firefox各12/12は限定スモーク試験であり、Playwright WebKitもSafari実機と同一ではない。
+ブラウザー互換性試験の詳細：[V3.0.095ブラウザー互換性レポート](../../reports/V3.0.095_browser_compatibility_2026-12-11.md)。Chromium・Firefox・WebKitは各12/12の限定スモーク試験であり、Playwright WebKitはSafari実機と同一ではない。
 
 ## 5. 次の作業順
 
-1. **ブラウザー互換性**：Playwright WebKitの依存関係導入を完了して同試験を実行。macOS／iOS Safari実機は別途検証する。
+1. **ブラウザー互換性**：macOS／iOS Safari実機でIndexedDB、Web Locks、素材追加・再読み込みを確認する。Playwright WebKitとSafari実機は別扱いとする。
 2. **画面幅・タッチ検証**：PCとスマートフォン、390／360／320px幅で主要操作と横はみ出しを確認する。
 3. **素材形式・容量**：音声・他形式・大容量、ネイティブ容量上限・回復を隔離環境で確認する。
 4. **障害回復**：DB接続拒否・恒久障害の通知、再試行・復旧経路を検証する。

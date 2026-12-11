@@ -6,7 +6,7 @@
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer
 - 計画の参照元：TextMusicEditer V0.0.084 / TextVideoEditer V3.0.077
-- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。追加のブラウザー互換性スモークはChromium・Firefoxが各12/12成功し、Playwright WebKitは依存関係インストール中で未確定。すべて新規一時プロファイルを用いた限定試験。初回移行UI、macOS／iOS Safari実機、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
+- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。追加のブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功、合計36/36。Playwright WebKitはSafari実機とは区別する。すべて新規一時プロファイルを用いた限定試験。初回移行UI、macOS／iOS Safari実機、スマートフォン、ネイティブquota枯渇、実ユーザーデータ移行は未完了。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
 - 更新ルール：実装の進行・仕様変更・検証結果を、このMDへ継続して追記する。各バージョンのHTML更新時にも本計画を更新する。
 
 
@@ -18,8 +18,8 @@
 - 最新Deploy Run [48232928473](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928473) はHTML・インラインJavaScript検証とPages Deployまで成功。
 - 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15。V3.0.090復元専用試験は7/7。
 - すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
-- 追加スモーク：Chromium 12/12、Firefox 12/12。Playwright WebKitは依存関係インストール中で未確定。実Safariの検証とは区別する。
-- 次の優先作業は、WebKit試験の完了、macOS／iOS Safari実機・スマートフォン320px幅、ネイティブquota枯渇と回復、初回移行UIの隔離試験。
+- 追加スモーク：Chromium・Firefox・WebKit各12/12成功、計36/36。実Safariの検証とは区別する。
+- 次の優先作業は、macOS／iOS Safari実機・スマートフォン320px幅、ネイティブquota枯渇と回復、初回移行UIの隔離試験。
 - 最新の課題・試験範囲・データ保護条件は [開発状況](./status.md) と [TESTING.md](../../TESTING.md) を参照する。
 
 本ファイルの後続セクションは設計判断とリリースごとの履歴を残す。過去時点の「次の作業」「未検証」記載は当時のスナップショットであり、現行の優先順位は上記の現況文書を正とする。

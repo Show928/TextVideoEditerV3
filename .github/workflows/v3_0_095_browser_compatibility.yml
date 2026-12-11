@@ -1,0 +1,49 @@
+name: V3.0.095 browser compatibility acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_browser_compatibility.py"
+      - ".github/workflows/v3_0_095_browser_compatibility.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-095-browser-compatibility
+  cancel-in-progress: false
+
+jobs:
+  browser-compatibility:
+    name: ${{ matrix.browser }} compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright browser and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Run isolated compatibility and PNG import acceptance
+        run: python .github/scripts/run_v3_0_095_browser_compatibility.py --browser ${{ matrix.browser }}
+      - name: Upload compatibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.095-browser-compatibility-${{ matrix.browser }}
+          path: test-results/V3.0.095_browser_compatibility_${{ matrix.browser }}.json
+          if-no-files-found: warn
+          retention-days: 14

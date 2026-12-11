@@ -402,11 +402,7 @@ def main():
             }""")
             page.locator('[data-hub-tab="library"]').click()
             page.wait_for_function("() => document.getElementById('hubViewsTrack')?.dataset.activeView === 'library'", timeout=20000)
-            page.locator("#hubLibraryInput").set_input_files({
-                "name": fixture.name,
-                "mimeType": "audio/wav",
-                "buffer": fixture.read_bytes()
-            })
+            page.locator("#hubLibraryInput").set_input_files(str(fixture))
             page.wait_for_function(
                 "() => (window.__tve095NativeQuotaToastMessages || []).some(x => x.includes('保存容量'))",
                 timeout=60000
@@ -458,11 +454,7 @@ def main():
                 json.dumps(quota_after_delete, ensure_ascii=False)
             )
 
-            page.locator("#hubLibraryInput").set_input_files({
-                "name": fixture.name,
-                "mimeType": "audio/wav",
-                "buffer": fixture.read_bytes()
-            })
+            page.locator("#hubLibraryInput").set_input_files(str(fixture))
             deadline = time.time() + 60
             imported = {"found": False}
             while time.time() < deadline:

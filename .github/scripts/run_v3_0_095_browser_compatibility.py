@@ -136,11 +136,17 @@ FEATURE_PROBE = r"""async () => {
   tx.onabort=()=>reject(tx.error || new Error('probe write aborted'));
  });
  const readTx = db.transaction('probe','readonly');
+ const readDone = new Promise((resolve,reject)=>{
+  readTx.oncomplete=resolve;
+  readTx.onerror=()=>reject(readTx.error || new Error('probe read transaction failed'));
+  readTx.onabort=()=>reject(readTx.error || new Error('probe read transaction aborted'));
+ });
  const readReq = readTx.objectStore('probe').get('key');
  const value = await new Promise((resolve,reject)=>{
   readReq.onsuccess=()=>resolve(readReq.result);
   readReq.onerror=()=>reject(readReq.error || new Error('probe read failed'));
  });
+ await readDone;
  db.close();
  await new Promise((resolve,reject)=>{
   const del=indexedDB.deleteDatabase(dbName);

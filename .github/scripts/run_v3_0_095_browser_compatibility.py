@@ -185,7 +185,7 @@ READ_IMPORT_STATE = r"""async filename => {
   req.onerror=()=>reject(req.error || new Error('asset metadata read failed'));
  });
  const row=rows.find(x=>x && x.name===filename);
- if (!row) { legacy.close(); return {found:false}; }
+ if (!row) { legacy.close(); return {found:false, requestedFilename:filename, databaseVersion:legacy.version, assetCount:rows.length, sampleNames:rows.slice(-8).map(x=>String(x && x.name || ''))}; }
  const blob=await read(legacy,'blobs',row.id);
  const common=await open('TextVideoEditerRepository');
  const item=await read(common,'items','asset:'+encodeURIComponent(String(row.id)));
@@ -208,6 +208,22 @@ READ_IMPORT_STATE = r"""async filename => {
  common.close(); legacy.close();
  return result;
 }"""
+
+
+def wait_for_import_state(page, filename, expected_digest, timeout_seconds=20):
+    deadline = time.time() + timeout_seconds
+    latest = {}
+    while time.time() < deadline:
+        latest = page.evaluate(READ_IMPORT_STATE, filename)
+        if (latest.get("found") is True and
+                latest.get("blobExists") is True and
+                latest.get("blobSha256") == expected_digest and
+                latest.get("commonItem") is True and
+                latest.get("storageAdapter") == "assetLibrary"):
+            return latest
+        page.wait_for_timeout(250)
+    raise TimeoutError("Import metadata/blob/common-item state did not converge: " +
+                       json.dumps(latest, ensure_ascii=False))
 
 
 def main():
@@ -320,7 +336,7 @@ def main():
             })""",arg=filename,timeout=30000)
             record("素材メタデータが従来IndexedDBへ登録",True,filename)
 
-            state=page.evaluate(READ_IMPORT_STATE,filename)
+            state=wait_for_import_state(page,filename,png_digest,timeout_seconds=20)
             record("素材Blob保存とSHA-256一致",
                    state.get("blobExists") is True and state.get("blobSha256")==png_digest and
                    state.get("blobSize")==len(png_bytes) and state.get("blobType")=="image/png",
@@ -342,7 +358,7 @@ def main():
             page.wait_for_function("""name => [...document.querySelectorAll('.hub-asset-card')]
               .some(card=>card.querySelector('.hub-asset-name')?.textContent===name)""",
               arg=filename,timeout=30000)
-            after=page.evaluate(READ_IMPORT_STATE,filename)
+            after=wait_for_import_state(page,filename,png_digest,timeout_seconds=20)
             record("再読み込み後のBlob・メタデータ・共通item保持",
                    after.get("blobSha256")==png_digest and after.get("commonItem") is True and
                    after.get("storageAdapter")=="assetLibrary",

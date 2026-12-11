@@ -12,7 +12,7 @@
 - [V3.0.095複数タブ同期試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48049688713)
 - 同じく隔離Chromium上で別タブによるIndexedDB version upgrade blockedを発生させ、12秒タイムアウトとブロック解除後の再接続を確認。
 - 素材ライブラリの実ファイル選択UIからQuotaExceededErrorを注入し、Blob／素材メタデータを作成せず、既存Blobを保持することを確認。9 / 9成功。
-- 容量不足はIDBObjectStore.put境界への決定的なQuotaExceededError注入で検証。ブラウザーのネイティブ容量上限を実際に使い切る試験は未実施。
+- 上記9/9はIDBObjectStore.put境界への決定的なQuotaExceededError注入試験。別途、Chromiumの隔離プロファイルを320 MiB tmpfsに置き、実測192 MiB origin quotaでnative QuotaExceededErrorを発生させる試験を実施。素材追加UIの失敗通知・既存Blob保持・baseline解放後の同じWAV再取込・SHA-256・再読み込み保持まで **21 / 21成功**。
 - [V3.0.095 DB障害受け入れ試験・Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48102387885)
 - V3.0.095正常系素材インポート試験を追加し、隔離Chromiumで15 / 15成功。PNG・WebMの実ファイル入力、Blob保存、プレビュー生成、共通items同期、再読み込み保持を確認。
 - [V3.0.095 正常系素材インポート・プレビュー試験（15 / 15成功）](https://github.com/Show928/TextVideoEditerV3/actions/runs/48232928606)。新規一時ChromiumプロファイルでPNG／WebMを素材追加UIから入力し、Blob SHA-256、assetLibrary metadata、画像／動画preview、JPEGサムネイル、共通items同期、再読み込み後の保持を確認。合成移行マーカーを使った試験であり、初回移行UI・実ユーザーデータは対象外。
@@ -24,6 +24,7 @@
 - 拡張メディア形式・大容量素材インポート受け入れ試験を追加。JPEG／WebP／GIF／MP3／WAV／MP4／32 MiB WAVを素材追加UIから入力し、Blob SHA-256、メタデータ、画像プレビュー、音声波形、MP4サムネイル、共通items、再読み込み保持を確認。Chromium・Firefox・WebKitで各39/39、計117/117成功、失敗0件。
 - [拡張メディア受け入れ試験 Run 48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534)。Chromium Artifact：[16525112875](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525112875)、Firefox Artifact：[16525304662](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525304662)、WebKit Artifact：[16525309846](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534/artifacts/16525309846)。
 - 32 MiB WAVのBlob保存・再読み込みを確認したが、ネイティブ容量上限の枯渇・回復試験ではない。Playwright file chooserによる自動入力、合成migration markerの隔離試験であり、初回移行UI・実ユーザーデータは対象外。
+- [ネイティブ容量超過・回復受け入れ試験 Run 48797232861](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861)、[JSON Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861/artifacts/16528032046)。
 - V3.0.095アプリ本体のHTML・DBスキーマは変更なし。今回の更新は受け入れ試験コード・文書のみ。
 
 ## V3.0.094 — 2026-12-08

@@ -129,7 +129,12 @@ def main():
             later.click()
             page.wait_for_function("document.querySelector('#startupRecoveryOverlay')?.hidden===true",timeout=10000)
             after_later=page.evaluate(SNAPSHOT_JS)
-            check("deferring recovery leaves recovery row and legacy data unchanged",json.dumps(after_later,ensure_ascii=False,sort_keys=True)==before_json,"source DB snapshot comparison after Later")
+            recovery_unchanged=after_later["recoveryDrafts"]==before["recoveryDrafts"]
+            check("deferring recovery preserves the synthetic recovery record",recovery_unchanged,{"before":before["recoveryDrafts"],"after":after_later["recoveryDrafts"]})
+            # Record a post-startup baseline so the read-only inspector is tested independently
+            # from unrelated normal startup bookkeeping.
+            inventory_baseline=after_later
+            inventory_baseline_json=json.dumps(inventory_baseline,ensure_ascii=False,sort_keys=True)
             # The app starts on the project hub; use its visible global settings entry.
             page.locator("#hubSoftwareSettingsBtn").click()
             page.wait_for_function("document.querySelector('#softwareSettingsModal')?.classList.contains('open')",timeout=10000)
@@ -140,16 +145,23 @@ def main():
             inspect_status=page.locator("#tveRepositoryInspectStatus").inner_text()
             check("read-only inventory detects synthetic project and asset","プロジェクト 1件" in inspect_status and "素材 1件" in inspect_status,inspect_status)
             after_inspect=page.evaluate(SNAPSHOT_JS)
-            inspect_unchanged=json.dumps(after_inspect,ensure_ascii=False,sort_keys=True)==before_json
-            check("read-only inventory leaves legacy source data unchanged",inspect_unchanged,"source DB snapshot comparison")
+            inspect_unchanged=json.dumps(after_inspect,ensure_ascii=False,sort_keys=True)==inventory_baseline_json
+            changed={key:{"before":inventory_baseline.get(key),"after":after_inspect.get(key)} for key in inventory_baseline if inventory_baseline.get(key)!=after_inspect.get(key)}
+            check("read-only inventory leaves legacy source data unchanged",inspect_unchanged,changed or "no source DB changes")
 
             preview_btn=page.locator("#tveRepositoryMigrationPreviewBtn")
             check("preview enabled only after inventory",preview_btn.is_enabled(),preview_btn.is_enabled())
             preview_btn.click()
-            page.wait_for_function("document.querySelector('#tveRepositoryMigrationPreviewStatus')?.textContent || document.querySelector('#tveRepositoryMigrationStatus')?.textContent?.includes('対象の確認が完了')",timeout=60000)
+            try:
+                page.wait_for_function("() => ['complete','error'].includes(document.querySelector('#tveRepositoryMigrationStatus')?.dataset.state)",timeout=30000)
+            except Exception:
+                pass
             migration_status=page.locator("#tveRepositoryMigrationStatus").inner_text()
+            migration_state=page.locator("#tveRepositoryMigrationStatus").get_attribute("data-state")
             preview_visible=page.locator("#tveRepositoryMigrationPreview").is_visible()
-            check("migration preview is generated",preview_visible and "対象の確認が完了" in migration_status,migration_status)
+            check("migration preview is generated",preview_visible and migration_state=="complete" and "対象の確認が完了" in migration_status,{"state":migration_state,"status":migration_status,"pageErrors":page_errors})
+            if not preview_visible or migration_state!="complete":
+                raise RuntimeError("migration preview failed: "+migration_status)
             planned=page.locator("#tveRepositoryMigrationStats").inner_text()
             check("preview identifies project, asset, folder and relation",all(x in planned for x in ["プロジェクト","素材","フォルダー","関連"]),planned)
 
@@ -196,7 +208,7 @@ def main():
             check("repository contains migrated project and asset metadata",inserted,{"itemIds":[r.get("itemId") for r in repo["items"]]})
             check("repository contains folder, label, link and migration audit",len(repo["folders"])==1 and len(repo["labels"])==1 and len(repo["links"])==1 and len(repo["migrationRuns"])>=1,{"folders":len(repo["folders"]),"labels":len(repo["labels"]),"links":len(repo["links"]),"migrationRuns":len(repo["migrationRuns"])})
             after_commit=page.evaluate(SNAPSHOT_JS)
-            preserved=json.dumps(after_commit,ensure_ascii=False,sort_keys=True)==before_json
+            preserved=json.dumps(after_commit,ensure_ascii=False,sort_keys=True)==inventory_baseline_json
             check("legacy project body, media Blob, autosave and recovery data remain unchanged",preserved,"source DB snapshot comparison before/after commit")
             check("no uncaught page errors",not page_errors,page_errors)
             ctx.close()

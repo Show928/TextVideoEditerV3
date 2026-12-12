@@ -122,6 +122,14 @@ def main():
             page.goto(origin,wait_until="domcontentloaded",timeout=60000)
             page.wait_for_function("!!document.querySelector('#softwareSettingsBtn')",timeout=30000)
             check("V3.0.095 app booted",page.title()=="TextVideoEditer Ver.3.0.095",page.title())
+            # The synthetic recovery row intentionally triggers the normal startup prompt.
+            page.wait_for_function("document.querySelector('#startupRecoveryOverlay') && !document.querySelector('#startupRecoveryOverlay').hidden",timeout=30000)
+            later=page.locator("#startupRecoveryLater")
+            check("startup recovery prompt is shown for synthetic recovery record",later.is_visible(),page.locator("#startupRecoveryList").inner_text())
+            later.click()
+            page.wait_for_function("document.querySelector('#startupRecoveryOverlay')?.hidden===true",timeout=10000)
+            after_later=page.evaluate(SNAPSHOT_JS)
+            check("deferring recovery leaves recovery row and legacy data unchanged",json.dumps(after_later,ensure_ascii=False,sort_keys=True)==before_json,"source DB snapshot comparison after Later")
             # The app starts on the project hub; use its visible global settings entry.
             page.locator("#hubSoftwareSettingsBtn").click()
             page.wait_for_function("document.querySelector('#softwareSettingsModal')?.classList.contains('open')",timeout=10000)

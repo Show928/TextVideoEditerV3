@@ -52,8 +52,12 @@ def main():
               const nativeOpen = IDBFactory.prototype.open;
               window.__dbOpenFaultEnabled = true;
               IDBFactory.prototype.open = function(dbName, ...args) {
-                if (window.__dbOpenFaultEnabled && dbName === 'TextVideoEditerRepository')
-                  throw new DOMException('synthetic persistent open denial', 'SecurityError');
+                if (window.__dbOpenFaultEnabled && dbName === 'TextVideoEditerRepository') {
+                  const request = {error: new DOMException('synthetic persistent open denial', 'SecurityError'),
+                    onerror: null, onsuccess: null, onupgradeneeded: null, onblocked: null};
+                  setTimeout(() => request.onerror?.(new Event('error')), 0);
+                  return request;
+                }
                 return nativeOpen.call(this, dbName, ...args);
               };
             })();""")

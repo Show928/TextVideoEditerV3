@@ -122,8 +122,8 @@ def main():
             page.goto(origin,wait_until="domcontentloaded",timeout=60000)
             page.wait_for_function("!!document.querySelector('#softwareSettingsBtn')",timeout=30000)
             check("V3.0.095 app booted",page.title()=="TextVideoEditer Ver.3.0.095",page.title())
-            page.locator("#headerMoreBtn").click()
-            page.locator("#softwareSettingsBtn").click()
+            # The app starts on the project hub; use its visible global settings entry.
+            page.locator("#hubSoftwareSettingsBtn").click()
             page.wait_for_function("document.querySelector('#softwareSettingsModal')?.classList.contains('open')",timeout=10000)
             check("software settings opened through UI",True,"#softwareSettingsModal.open")
 

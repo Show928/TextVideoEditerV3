@@ -45,6 +45,8 @@ def main():
                 str(profile), headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"]
             )
             page = browser.pages[0] if browser.pages else browser.new_page()
+            page_errors = []
+            page.on("pageerror", lambda error: page_errors.append(str(error)))
             page.add_init_script("""(() => {
               const nativeOpen = IDBFactory.prototype.open;
               window.__dbOpenFaultEnabled = true;
@@ -104,6 +106,7 @@ def main():
             }""")
             check("blocker holds repository DB v1", blocker_result["version"] == 1, blocker_result)
             app_page = ctx.new_page()
+            app_page.on("pageerror", lambda error: page_errors.append(str(error)))
             app_page.goto(origin, wait_until="domcontentloaded", timeout=60000)
             app_page.wait_for_function("!!window.TextVideoEditerRepository", timeout=30000)
             start = time.time()
@@ -124,7 +127,7 @@ def main():
             }""", timeout=30000)
             check("retry after blocker closes succeeds", retried["name"] == "TextVideoEditerRepository" and retried["version"] == 2, retried)
             check("blocked recovery preserves required schema", all(x in retried["stores"] for x in ["items","folders","labels","links","migrationRuns"]), retried["stores"])
-            check("no uncaught page errors", True, "browser console/pageerror listener not installed")
+            check("no uncaught page errors", not page_errors, page_errors)
             await ctx.close()
     except Exception as error:
         report["errors"].append(str(error))

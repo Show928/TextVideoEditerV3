@@ -64,7 +64,6 @@ def main():
 
             # Permanent synchronous open failure: verify rejection clears the cached promise.
             failed = page.evaluate("""async () => {
-              window.__dbOpenFaultEnabled = false;
               let rejected = false, name = '', message = '';
               try { await window.TextVideoEditerRepository.open(); }
               catch (error) { rejected = true; name = error.name; message = error.message; }
@@ -72,6 +71,7 @@ def main():
             }""")
             check("permanent open denial is surfaced as SecurityError", failed["rejected"] and failed["name"] == "SecurityError", failed)
             recovered = page.evaluate("""async () => {
+              window.__dbOpenFaultEnabled = false;
               const db = await window.TextVideoEditerRepository.open();
               const result = {name: db.name, version: db.version, stores: [...db.objectStoreNames]};
               db.close();
@@ -116,7 +116,7 @@ def main():
               try { await window.TextVideoEditerRepository.open(); }
               catch (error) { rejected = true; name = error.name; message = error.message; }
               return {rejected, name, message};
-            }""", timeout=25000)
+            }""")
             elapsed = time.time() - start
             check("blocked upgrade returns explicit user-facing error", blocked["rejected"] and "別タブで使用中" in blocked["message"], {"elapsedSeconds": round(elapsed,2), **blocked})
             blocker.evaluate("window.__blockedDb.close(); window.__blockedDb = null;")
@@ -125,7 +125,7 @@ def main():
               const value = {name: db.name, version: db.version, stores: [...db.objectStoreNames]};
               db.close();
               return value;
-            }""", timeout=30000)
+            }""")
             check("retry after blocker closes succeeds", retried["name"] == "TextVideoEditerRepository" and retried["version"] == 2, retried)
             check("blocked recovery preserves required schema", all(x in retried["stores"] for x in ["items","folders","labels","links","migrationRuns"]), retried["stores"])
             check("no uncaught page errors", not page_errors, page_errors)

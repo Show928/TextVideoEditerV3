@@ -31,6 +31,7 @@ def main():
     if app.count(marker) != 1:
         raise RuntimeError("expected exactly one repository DB version marker")
     (webroot / "index.html").write_text(app.replace(marker, "const DATABASE_VERSION = 2;"), encoding="utf-8")
+    (webroot / "blocker.html").write_text("<!doctype html><title>IndexedDB blocker</title>", encoding="utf-8")
     server, origin = start_server(webroot)
 
     def check(name, ok, detail=""):
@@ -87,7 +88,7 @@ def main():
                 str(profile2), headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"]
             )
             blocker = ctx.new_page()
-            blocker.goto(origin, wait_until="domcontentloaded", timeout=60000)
+            blocker.goto(origin + "blocker.html", wait_until="domcontentloaded", timeout=60000)
             blocker.wait_for_function("!!window.indexedDB", timeout=10000)
             blocker_result = blocker.evaluate("""async () => {
               const req = indexedDB.open('TextVideoEditerRepository', 1);

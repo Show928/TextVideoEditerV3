@@ -45,6 +45,15 @@ def main():
                 str(profile), headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"]
             )
             page = browser.pages[0] if browser.pages else browser.new_page()
+            page.add_init_script("""(() => {
+              const nativeOpen = IDBFactory.prototype.open;
+              window.__dbOpenFaultEnabled = true;
+              IDBFactory.prototype.open = function(dbName, ...args) {
+                if (window.__dbOpenFaultEnabled && dbName === 'TextVideoEditerRepository')
+                  throw new DOMException('synthetic persistent open denial', 'SecurityError');
+                return nativeOpen.call(this, dbName, ...args);
+              };
+            })();""")
             page.goto(origin, wait_until="domcontentloaded", timeout=60000)
             page.wait_for_function("!!window.TextVideoEditerRepository", timeout=30000)
             page.wait_for_timeout(1500)
@@ -52,16 +61,10 @@ def main():
 
             # Permanent synchronous open failure: verify rejection clears the cached promise.
             failed = page.evaluate("""async () => {
-              const proto = IDBFactory.prototype;
-              const nativeOpen = proto.open;
+              window.__dbOpenFaultEnabled = false;
               let rejected = false, name = '', message = '';
-              proto.open = function(dbName, ...args) {
-                if (dbName === 'TextVideoEditerRepository') throw new DOMException('synthetic persistent open denial', 'SecurityError');
-                return nativeOpen.call(this, dbName, ...args);
-              };
               try { await window.TextVideoEditerRepository.open(); }
               catch (error) { rejected = true; name = error.name; message = error.message; }
-              finally { proto.open = nativeOpen; }
               return {rejected, name, message};
             }""")
             check("permanent open denial is surfaced as SecurityError", failed["rejected"] and failed["name"] == "SecurityError", failed)

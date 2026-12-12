@@ -1,0 +1,44 @@
+name: V3.0.095 DB open failure recovery acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TextVideoEditer_Ver.3.0.095_EditorRepositorySyncRetry.html"
+      - ".github/scripts/run_v3_0_095_db_open_recovery.py"
+      - ".github/workflows/v3_0_095_db_open_recovery.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v3-0-095-db-open-recovery
+  cancel-in-progress: true
+
+jobs:
+  db-open-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run isolated DB open failure and retry tests
+        run: python .github/scripts/run_v3_0_095_db_open_recovery.py
+      - name: Upload DB open recovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: V3.0.095-db-open-recovery-report
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14

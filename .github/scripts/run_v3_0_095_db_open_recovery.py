@@ -81,7 +81,7 @@ def main():
             check("recovered repository contains required stores", all(x in recovered["stores"] for x in ["items","folders","labels","links","migrationRuns"]), recovered["stores"])
 
             # A separate fresh profile reproduces a blocked version upgrade and retry.
-            await browser.close()
+            browser.close()
             shutil.rmtree(profile, ignore_errors=True)
             profile2 = temp / "blocked-profile"
             ctx = p.chromium.launch_persistent_context(
@@ -129,7 +129,7 @@ def main():
             check("retry after blocker closes succeeds", retried["name"] == "TextVideoEditerRepository" and retried["version"] == 2, retried)
             check("blocked recovery preserves required schema", all(x in retried["stores"] for x in ["items","folders","labels","links","migrationRuns"]), retried["stores"])
             check("no uncaught page errors", not page_errors, page_errors)
-            await ctx.close()
+            ctx.close()
     except Exception as error:
         report["errors"].append(str(error))
         print("ERROR | " + repr(error), flush=True)

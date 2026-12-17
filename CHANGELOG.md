@@ -1,5 +1,16 @@
 # TextVideoEditer 更新履歴
 
+## V3.0.095 — 2026-12-17 修正・受け入れ
+
+- 共通RepositoryのDB open処理を修正。Promiseキャッシュを `indexedDB.open()` 呼び出し前に設定し、同期 `SecurityError` 後に拒否済みPromiseが残らないようにした。request error／blocked timeout／connection close時も対象Promiseだけをcacheから解除する。
+- 初回移行モジュールのscriptスコープ依存を解消。アプリ本体IIFE内に読み取り専用旧DBブリッジを設け、Store一覧・Blobキー・プロジェクト本文を明示APIから取得する。
+- バックアップ作成・ZIP検証・ダウンロード開始も本体IIFE内のBackup Bridge経由に変更。バックアップ確認前に移行ボタンが有効にならない制御を維持。
+- DB接続再試験：同期SecurityError後の再接続、別タブupgrade blocked、blocker解放後の再接続を **9 / 9成功**。
+- 初回メタデータ移行UI：合成データの隔離Chromiumで **20 / 20成功**。読み取り検査、移行プレビュー、.tvebackup生成・ZIP／CRC検証・保存、バックアップ保存確認、移行内容の明示確認、メタデータ登録、旧DBスナップショット不変性を確認。
+- GitHub Actions：[Run 50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566)、[検証Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566/artifacts/17093211673)。
+- 修正コミット：[017a0699](https://github.com/Show928/TextVideoEditerV3/commit/017a0699553c65d96d6a53536075eb91a66117e7)。`index.html` とV3.0.095版HTMLのBlob SHAは `7fd5e7714f450550ca1fe88d52ff1583eeb5dcc0` で一致。Pages Build／Deploy [50005677987](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005677987) 成功。
+- この移行UI試験は合成データの一時プロファイル内のみ。実ユーザーデータの移行は未実施。
+
 ## V3.0.095 — 2026-12-08
 - 共通プロジェクト素材リンク同期が失敗した際、同一スナップショットを保持して自動再試行する制御を追加。
 - 初回試行後、400ms・1,200ms・3,000msの段階的バックオフで最大3回再試行（初回を含め最大4回）。

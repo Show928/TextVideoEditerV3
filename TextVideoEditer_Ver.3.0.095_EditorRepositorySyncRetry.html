@@ -63092,60 +63092,85 @@ const TextVideoRepositoryFoundation = (() => {
   await ensureTveRestoreRecovery();
   if (!('indexedDB' in window)) throw new Error('IndexedDBを利用できません。');
   if (databasePromise) return databasePromise;
-  databasePromise = new Promise((resolve, reject) => {
-   let request, settled = false, blockedTimer = 0;
-   const fail = error => {
-    if (settled) return;
-    settled = true;
-    if (blockedTimer) clearTimeout(blockedTimer);
-    databasePromise = null;
-    reject(error);
-   };
-   try { request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION); }
-   catch (error) { fail(error); return; }
-   request.onupgradeneeded = () => {
-    const db = request.result;
-    if (!db.objectStoreNames.contains('items')) {
-     const store = db.createObjectStore('items', { keyPath: 'itemId' });
-     store.createIndex('byType', 'itemType', { unique: false });
-     store.createIndex('byFolder', 'folderId', { unique: false });
-     store.createIndex('byFavorite', 'isFavorite', { unique: false });
-     store.createIndex('byUpdatedAt', 'updatedAt', { unique: false });
-     store.createIndex('byLegacyId', 'legacyId', { unique: false });
-    }
-    if (!db.objectStoreNames.contains('folders')) {
-     const store = db.createObjectStore('folders', { keyPath: 'id' });
-     store.createIndex('byParent', 'parentId', { unique: false });
-    }
-    if (!db.objectStoreNames.contains('labels')) {
-     const store = db.createObjectStore('labels', { keyPath: 'id' });
-     store.createIndex('byName', 'name', { unique: false });
-    }
-    if (!db.objectStoreNames.contains('links')) {
-     const store = db.createObjectStore('links', { keyPath: 'id' });
-     store.createIndex('byProject', 'projectItemId', { unique: false });
-     store.createIndex('byAsset', 'assetItemId', { unique: false });
-    }
-    if (!db.objectStoreNames.contains('migrationRuns')) {
-     const store = db.createObjectStore('migrationRuns', { keyPath: 'id' });
-     store.createIndex('byStartedAt', 'startedAt', { unique: false });
-    }
-   };
-   request.onsuccess = () => {
-    const db = request.result;
-    if (settled) { try { db.close(); } catch {} return; }
-    settled = true;
-    if (blockedTimer) clearTimeout(blockedTimer);
-    db.onversionchange = () => { try { db.close(); } catch {} databasePromise = null; };
-    db.onclose = () => { databasePromise = null; };
-    resolve(db);
-   };
-   request.onerror = () => fail(request.error || new Error('共通管理DBを開けませんでした。'));
-   request.onblocked = () => {
-    if (!blockedTimer) blockedTimer = setTimeout(() => fail(new Error('共通管理DBが別タブで使用中のため開けませんでした。対象タブを閉じて再試行してください。')), 12000);
-   };
+
+  // Cache the promise before calling indexedDB.open(). A synchronous SecurityError
+  // must not be overwritten by the outer assignment after the Promise executor returns.
+  let resolveOpening, rejectOpening;
+  const openingPromise = new Promise((resolve, reject) => {
+   resolveOpening = resolve;
+   rejectOpening = reject;
   });
-  return databasePromise;
+  databasePromise = openingPromise;
+
+  let request, settled = false, blockedTimer = 0;
+  const clearCache = () => {
+   if (databasePromise === openingPromise) databasePromise = null;
+  };
+  const fail = error => {
+   if (settled) return;
+   settled = true;
+   if (blockedTimer) clearTimeout(blockedTimer);
+   clearCache();
+   rejectOpening(error || new Error('共通管理DBを開けませんでした。'));
+  };
+
+  try {
+   request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+  } catch (error) {
+   fail(error);
+   return openingPromise;
+  }
+
+  request.onupgradeneeded = () => {
+   const db = request.result;
+   if (!db.objectStoreNames.contains('items')) {
+    const store = db.createObjectStore('items', { keyPath: 'itemId' });
+    store.createIndex('byType', 'itemType', { unique: false });
+    store.createIndex('byFolder', 'folderId', { unique: false });
+    store.createIndex('byFavorite', 'isFavorite', { unique: false });
+    store.createIndex('byUpdatedAt', 'updatedAt', { unique: false });
+    store.createIndex('byLegacyId', 'legacyId', { unique: false });
+   }
+   if (!db.objectStoreNames.contains('folders')) {
+    const store = db.createObjectStore('folders', { keyPath: 'id' });
+    store.createIndex('byParent', 'parentId', { unique: false });
+   }
+   if (!db.objectStoreNames.contains('labels')) {
+    const store = db.createObjectStore('labels', { keyPath: 'id' });
+    store.createIndex('byName', 'name', { unique: false });
+   }
+   if (!db.objectStoreNames.contains('links')) {
+    const store = db.createObjectStore('links', { keyPath: 'id' });
+    store.createIndex('byProject', 'projectItemId', { unique: false });
+    store.createIndex('byAsset', 'assetItemId', { unique: false });
+   }
+   if (!db.objectStoreNames.contains('migrationRuns')) {
+    const store = db.createObjectStore('migrationRuns', { keyPath: 'id' });
+    store.createIndex('byStartedAt', 'startedAt', { unique: false });
+   }
+  };
+  request.onsuccess = () => {
+   const db = request.result;
+   if (settled) { try { db.close(); } catch {} return; }
+   settled = true;
+   if (blockedTimer) clearTimeout(blockedTimer);
+   db.onversionchange = () => {
+    try { db.close(); } catch {}
+    clearCache();
+   };
+   db.onclose = clearCache;
+   resolveOpening(db);
+  };
+  request.onerror = () => fail(request.error || new Error('共通管理DBを開けませんでした。'));
+  request.onblocked = () => {
+   if (!blockedTimer) {
+    blockedTimer = setTimeout(
+     () => fail(new Error('共通管理DBが別タブで使用中のため開けませんでした。対象タブを閉じて再試行してください。')),
+     12000
+    );
+   }
+  };
+  return openingPromise;
  }
  function readLegacyStore(storeName) {
   return new Promise(async resolve => {
@@ -63403,6 +63428,74 @@ if (tveRepositoryInspectButton) {
   } finally { tveRepositoryInspectButton.disabled = false; }
  });
 }
+
+
+window.TextVideoEditerLegacyReadOnly = Object.freeze({
+ readStore: async storeName => {
+  const name = String(storeName);
+  let db = null;
+  try { db = await openDB(); } catch {}
+  if (!db) return { ok: false, rows: [], reason: 'legacy-db-unavailable' };
+  if (!db.objectStoreNames.contains(name)) return { ok: false, rows: [], reason: 'store-missing' };
+  return new Promise(resolve => {
+   let settled = false, timer = 0, rows = [];
+   const finish = result => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolve(result);
+   };
+   timer = setTimeout(() => finish({ ok: false, rows: [], reason: 'read-timeout' }), 12000);
+   try {
+    const tx = db.transaction(name, 'readonly');
+    const request = tx.objectStore(name).getAll();
+    request.onsuccess = () => { rows = Array.isArray(request.result) ? request.result : []; };
+    request.onerror = () => finish({ ok: false, rows: [], reason: 'request-error' });
+    tx.oncomplete = () => finish({ ok: true, rows, reason: '' });
+    tx.onerror = () => finish({ ok: false, rows: [], reason: 'transaction-error' });
+    tx.onabort = () => finish({ ok: false, rows: [], reason: 'transaction-abort' });
+   } catch (error) {
+    finish({ ok: false, rows: [], reason: String(error?.message || 'read-failed') });
+   }
+  });
+ },
+ readKeys: async storeName => {
+  const name = String(storeName);
+  let db = null;
+  try { db = await openDB(); } catch {}
+  if (!db) return { ok: false, keys: [], reason: 'legacy-db-unavailable' };
+  if (!db.objectStoreNames.contains(name)) return { ok: false, keys: [], reason: 'store-missing' };
+  return new Promise(resolve => {
+   let settled = false, timer = 0, keys = [];
+   const finish = result => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolve(result);
+   };
+   timer = setTimeout(() => finish({ ok: false, keys: [], reason: 'read-timeout' }), 12000);
+   try {
+    const tx = db.transaction(name, 'readonly');
+    const request = tx.objectStore(name).getAllKeys();
+    request.onsuccess = () => { keys = Array.from(request.result || [], value => String(value)); };
+    request.onerror = () => finish({ ok: false, keys: [], reason: 'request-error' });
+    tx.oncomplete = () => finish({ ok: true, keys, reason: '' });
+    tx.onerror = () => finish({ ok: false, keys: [], reason: 'transaction-error' });
+    tx.onabort = () => finish({ ok: false, keys: [], reason: 'transaction-abort' });
+   } catch (error) {
+    finish({ ok: false, keys: [], reason: String(error?.message || 'read-failed') });
+   }
+  });
+ },
+ getProjectDocument: id => getProjectDocument(String(id))
+});
+
+
+window.TextVideoEditerBackupBridge = Object.freeze({
+ create: options => exportFullApplicationBackup(options),
+ validate: archive => validateFullBackupPackage(archive),
+ download: (blob, filename) => downloadBlob(blob, filename)
+});
 
 })();
 
@@ -71855,6 +71948,7 @@ html[data-app-motion="off"] #cutMobilePaneNav.cut-sidepanel-launchers button:act
 const TextVideoRepositoryMetadataMigration = (() => {
  'use strict';
  const REPOSITORY = window.TextVideoEditerRepository;
+ const LEGACY = window.TextVideoEditerLegacyReadOnly;
  const asId = value => value == null ? '' : String(value);
  const safeArray = value => Array.isArray(value) ? value : [];
  const iso = value => { if (!value) return null; const d = new Date(value); return Number.isNaN(d.getTime()) ? null : d.toISOString(); };
@@ -71926,11 +72020,17 @@ const TextVideoRepositoryMetadataMigration = (() => {
  }
  async function collectSnapshot() {
   if (!REPOSITORY) throw new Error('共通リポジトリ基盤が読み込まれていません。');
-  const legacyDb=await openDB();
-  if (!legacyDb) throw new Error('既存データベースを開けません。データ保護のため移行を中止しました。');
+  if (!LEGACY || typeof LEGACY.readStore !== 'function' ||
+      typeof LEGACY.readKeys !== 'function' ||
+      typeof LEGACY.getProjectDocument !== 'function') {
+   throw new Error('既存データの読み取り専用接続が利用できません。移行を中止しました。');
+  }
   const [projectRead,assetRead,folderRead,linkRead,blobRead] = await Promise.all([
-   readStore(legacyDb,'projects'), readStore(legacyDb,'assetLibrary'), readStore(legacyDb,'assetFolders'),
-   readStore(legacyDb,'projectAssetLinks'), readKeys(legacyDb,'blobs')
+   LEGACY.readStore('projects'),
+   LEGACY.readStore('assetLibrary'),
+   LEGACY.readStore('assetFolders'),
+   LEGACY.readStore('projectAssetLinks'),
+   LEGACY.readKeys('blobs')
   ]);
   const projectFallback=localArray('textvideoediter.projectIndex.v2');
   const assetFallback=localArray('textvideoediter.assetLibraryIndex.v1');
@@ -71940,6 +72040,7 @@ const TextVideoRepositoryMetadataMigration = (() => {
   const assetSource=assetRead.ok&&assetRead.rows.length?assetRead.rows:assetFallback;
   const folderSource=folderRead.ok&&folderRead.rows.length?folderRead.rows:folderFallback;
   const linkSource=linkRead.ok?linkRead.rows:[];
+  if (!blobRead.ok) throw new Error('素材Blobのキー一覧を確認できません。完全なデータ指紋を作成できないため移行を中止しました。');
   const issues=[];
   if (!projectRead.ok || (!projectRead.rows.length && projectFallback.length)) issues.push({level:'warning',code:'project-source-fallback',message:'プロジェクト一覧は既存のlocalStorage索引から読み取ります。IndexedDBの一覧との完全な同一性は別途確認してください。',count:1});
   if (!assetRead.ok || (!assetRead.rows.length && assetFallback.length)) issues.push({level:'warning',code:'asset-source-fallback',message:'素材一覧は既存のlocalStorage索引から読み取ります。IndexedDBの一覧との完全な同一性は別途確認してください。',count:1});
@@ -71950,30 +72051,30 @@ const TextVideoRepositoryMetadataMigration = (() => {
   const docs=new Map();
   for(let offset=0;offset<p.rows.length;offset+=16){
    const batch=p.rows.slice(offset,offset+16);
-   const loaded=await Promise.all(batch.map(row=>getProjectDocument(row.id)));
+   const loaded=await Promise.all(batch.map(row=>LEGACY.getProjectDocument(row.id)));
    batch.forEach((row,index)=>docs.set(row.id,loaded[index]&&typeof loaded[index]==='object'?loaded[index]:null));
   }
-  const projectIds=new Set(p.rows.map(row=>row.id)), assetIds=new Set(a.rows.map(row=>row.id));
+  const assetIds=new Set(a.rows.map(row=>row.id));
   let missingProjectDocuments=0, embeddedRelations=0, orphanEmbeddedReferences=0;
   for(const doc of docs.values()){
    if(!doc){missingProjectDocuments++;continue;}
    for(const item of safeArray(doc.assets)) if(item?.id!=null){embeddedRelations++;if(!assetIds.has(asId(item.id)))orphanEmbeddedReferences++;}
   }
-  if(missingProjectDocuments)issues.push({level:'warning',code:'project-document-missing',message:`プロジェクト本文を読み取れない項目が ${missingProjectDocuments} 件あります。本文は変更せず、メタデータのみ「本文未確認」として登録します。`,count:missingProjectDocuments});
-  if(orphanEmbeddedReferences)issues.push({level:'warning',code:'embedded-asset-missing',message:`プロジェクト本文が参照する未登録素材が ${orphanEmbeddedReferences} 件あります。該当リンクは共通管理へ登録しません。`,count:orphanEmbeddedReferences});
+  if(missingProjectDocuments)issues.push({level:'warning',code:'project-document-missing',message:'プロジェクト本文を読み取れない項目が '+missingProjectDocuments+' 件あります。本文は変更せず、メタデータのみ「本文未確認」として登録します。',count:missingProjectDocuments});
+  if(orphanEmbeddedReferences)issues.push({level:'warning',code:'embedded-asset-missing',message:'プロジェクト本文が参照する未登録素材が '+orphanEmbeddedReferences+' 件あります。該当リンクは共通管理へ登録しません。',count:orphanEmbeddedReferences});
   const fingerprintPayload={
    projects:p.rows.map(row=>({id:row.id,name:row.name,createdAt:row.createdAt,updatedAt:row.updatedAt,lastOpenedAt:row.lastOpenedAt,width:row.width,height:row.height,fps:row.fps,assetCount:row.assetCount,elementCount:row.elementCount,favorite:!!(row.favorite??row.isFavorite),folderId:asId(row.folderId),tags:tagNames(row.tags||row.labels).sort(),docAssets:safeArray(docs.get(row.id)?.assets).map(item=>asId(item?.id)).filter(Boolean).sort()})).sort((x,y)=>x.id.localeCompare(y.id)),
    assets:a.rows.map(row=>({id:row.id,name:row.name,type:row.type,mimeType:row.mimeType,size:row.size,addedAt:row.addedAt,updatedAt:row.updatedAt,duration:row.duration,width:row.width,height:row.height,folderId:row.folderId,tags:tagNames(row.tags).sort(),favorite:!!row.favorite,fingerprint:row.fingerprint})).sort((x,y)=>x.id.localeCompare(y.id)),
    folders:f.rows.map(row=>({id:row.id,name:row.name,parentId:row.parentId})).sort((x,y)=>x.id.localeCompare(y.id)),
    links:linkSource.map(row=>({projectId:asId(row?.projectId),assetId:asId(row?.assetId)})).sort((x,y)=>(x.projectId+'\0'+x.assetId).localeCompare(y.projectId+'\0'+y.assetId)),
-   blobKeys:blobRead.ok?blobRead.keys.slice().sort():null
+   blobKeys:blobRead.keys.slice().sort()
   };
   const sourceFingerprint=hashText(JSON.stringify(fingerprintPayload));
   const blobKeys=new Set(blobRead.keys);
   return {
    sourceFingerprint, projects:p.rows, assets:a.rows, folders:f.rows, legacyLinks:linkSource, docs,
-   sourceState:{projects:projectRead.ok&&projectRead.rows.length?'IndexedDB':projectFallback.length?'localStorage fallback':projectRead.ok?'IndexedDB (empty)':'unavailable',assets:assetRead.ok&&assetRead.rows.length?'IndexedDB':assetFallback.length?'localStorage fallback':assetRead.ok?'IndexedDB (empty)':'unavailable',folders:folderRead.ok&&folderRead.rows.length?'IndexedDB':folderFallback.length?'localStorage fallback':folderRead.ok?'IndexedDB (empty)':'unavailable',links:linkRead.ok?'IndexedDB':'project-document fallback',blobs:blobRead.ok?'IndexedDB keys':'unverified'},
-   blobInventoryAvailable:blobRead.ok,blobKeys,issues,
+   sourceState:{projects:projectRead.ok&&projectRead.rows.length?'IndexedDB':projectFallback.length?'localStorage fallback':projectRead.ok?'IndexedDB (empty)':'unavailable',assets:assetRead.ok&&assetRead.rows.length?'IndexedDB':assetFallback.length?'localStorage fallback':assetRead.ok?'IndexedDB (empty)':'unavailable',folders:folderRead.ok&&folderRead.rows.length?'IndexedDB':folderFallback.length?'localStorage fallback':folderRead.ok?'IndexedDB (empty)':'unavailable',links:linkRead.ok?'IndexedDB':'project-document fallback',blobs:'IndexedDB keys'},
+   blobInventoryAvailable:true,blobKeys,issues,
    counts:{projects:p.rows.length,projectDocuments:p.rows.length-missingProjectDocuments,missingProjectDocuments,assets:a.rows.length,folders:f.rows.length,legacyLinks:linkSource.length,embeddedRelations,orphanEmbeddedReferences}
   };
  }
@@ -72214,9 +72315,9 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
     if(!before.blocked){tveRepositoryPreparedMigration=before;renderTextVideoRepositoryMigrationPreview(before)}
     throw new Error('プレビュー後に移行対象が変化しています。最新の対象を確認してからバックアップを作成してください。');
    }
-   const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});
+   const pkg=await window.TextVideoEditerBackupBridge.create({returnPackage:true,quiet:true});
    if(!pkg?.archive||!(pkg.archive instanceof Blob))throw new Error('完全バックアップを作成できませんでした。プロジェクト保存状態と保存領域を確認してください。');
-   const verified=await validateFullBackupPackage(pkg.archive);
+   const verified=await window.TextVideoEditerBackupBridge.validate(pkg.archive);
    if(verified?.manifest?.appVersion!=='3.0.095')throw new Error('バックアップのアプリバージョンが一致しません。');
    if(!verified.manifest.databases.some(database=>database.name==='TextVideoEditerAssets'))throw new Error('メインデータベースを含まないバックアップは利用できません。');
    const after=await TextVideoEditerRepositoryMigration.prepare();
@@ -72224,7 +72325,7 @@ if(tveRepoInspectBtn&&tveRepoPreviewBtn&&tveRepoMigrateBtn&&tveRepoBackupBtn){
     tveRepositoryPreparedMigration=after;renderTextVideoRepositoryMigrationPreview(after);
     throw new Error('バックアップ作成中に移行対象が変化しました。新しいプレビューでバックアップを作り直してください。');
    }
-   downloadBlob(pkg.archive,pkg.filename);
+   window.TextVideoEditerBackupBridge.download(pkg.archive,pkg.filename);
    tveRepositoryVerifiedBackup={sourceFingerprint:after.sourceFingerprint,filename:pkg.filename,size:pkg.archive.size,exportedAt:verified.manifest.exportedAt,validatedAt:new Date().toISOString(),warningCount:verified.warnings.length};
    if(tveRepoBackupAckLabel)tveRepoBackupAckLabel.hidden=false;
    if(tveRepoBackupAck)tveRepoBackupAck.disabled=false;

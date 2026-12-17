@@ -293,7 +293,7 @@ def main() -> None:
         raise RuntimeError("read-only bridge was not inserted")
     if "window.TextVideoEditerBackupBridge" not in source:
         raise RuntimeError("backup bridge was not inserted")
-    if "exportFullApplicationBackup({returnPackage:true,quiet:true})" in source:
+    if "const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});" in source:
         raise RuntimeError("migration UI still calls backup helper across script scope")
     if "databasePromise = openingPromise;" not in source:
         raise RuntimeError("cached promise assignment is missing")

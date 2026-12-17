@@ -93,7 +93,34 @@ OPEN_REPLACEMENT = r"""async function openRepositoryDatabase() {
 
 LEGACY_BRIDGE = r"""
 window.TextVideoEditerLegacyReadOnly = Object.freeze({
- readStore: storeName => readLegacyStore(String(storeName)),
+ readStore: async storeName => {
+  const name = String(storeName);
+  let db = null;
+  try { db = await openDB(); } catch {}
+  if (!db) return { ok: false, rows: [], reason: 'legacy-db-unavailable' };
+  if (!db.objectStoreNames.contains(name)) return { ok: false, rows: [], reason: 'store-missing' };
+  return new Promise(resolve => {
+   let settled = false, timer = 0, rows = [];
+   const finish = result => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolve(result);
+   };
+   timer = setTimeout(() => finish({ ok: false, rows: [], reason: 'read-timeout' }), 12000);
+   try {
+    const tx = db.transaction(name, 'readonly');
+    const request = tx.objectStore(name).getAll();
+    request.onsuccess = () => { rows = Array.isArray(request.result) ? request.result : []; };
+    request.onerror = () => finish({ ok: false, rows: [], reason: 'request-error' });
+    tx.oncomplete = () => finish({ ok: true, rows, reason: '' });
+    tx.onerror = () => finish({ ok: false, rows: [], reason: 'transaction-error' });
+    tx.onabort = () => finish({ ok: false, rows: [], reason: 'transaction-abort' });
+   } catch (error) {
+    finish({ ok: false, rows: [], reason: String(error?.message || 'read-failed') });
+   }
+  });
+ },
  readKeys: async storeName => {
   const name = String(storeName);
   let db = null;
@@ -122,11 +149,9 @@ window.TextVideoEditerLegacyReadOnly = Object.freeze({
    }
   });
  },
- getProjectDocument: id => readProjectDocumentForInventory(String(id))
+ getProjectDocument: id => getProjectDocument(String(id))
 });
-
 """
-
 def require_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
     if count != 1:

@@ -6,10 +6,12 @@
 
 - 現行アプリ：V3.0.095
 - 公開先：https://show928.github.io/TextVideoEditerV3/
+- 修正後アプリコミット：`017a0699553c65d96d6a53536075eb91a66117e7`
 - 通常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`
 - ネイティブ容量超過・回復試験対象コミット：`57a234d3d938b768b2956006c876f6013476002e`
-- `index.html` とV3.0.095版HTMLのBlob SHA：`2dc79967a22d67799191c057279666e189e0400d`（一致）
-- Pages Deploy： [GitHub Actions Run 48797847615](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797847615)（成功）
+- `index.html` とV3.0.095版HTMLのBlob SHA：`7fd5e7714f450550ca1fe88d52ff1583eeb5dcc0`（一致）
+- 修正・受け入れWorkflow：[Run 50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566)（DB 9/9・移行UI 20/20成功）
+- Pages Build／Deploy：[Run 50005677987](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005677987)（成功）
 
 ## 2. 受け入れ試験一覧
 
@@ -25,6 +27,7 @@
 | V3.0.095 レスポンシブ／タッチ操作 | **Chromium・Firefox・WebKit 各28 / 28（計84 / 84）** | [48789023292](https://github.com/Show928/TextVideoEditerV3/actions/runs/48789023292) | 390／360／320px、横はみ出し、タブ・検索・表示形式・新規作成ダイアログ |
 | V3.0.095 拡張メディア・大容量素材インポート | **Chromium・Firefox・WebKit 各39 / 39（計117 / 117）** | [48791720534](https://github.com/Show928/TextVideoEditerV3/actions/runs/48791720534) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Blob SHA-256、プレビュー、共通items、再読込 |
 | V3.0.095 ネイティブ容量超過・回復 | **21 / 21** | [48797232861](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797232861) | tmpfs隔離Chromium、native QuotaExceededError、失敗時の保持、容量解放後の再取込・再読込 |
+| V3.0.095 DB再接続・初回メタデータ移行 | **DB 9 / 9、移行UI 20 / 20** | [50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566) | 同期SecurityError後の再接続、blocked解除、readonly棚卸し、完全バックアップ生成・検証・保存、明示確認、登録、旧DB不変性 |
 
 上表の完了済み試験は失敗0件。ブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功し、計36/36。V3.0.094の18/18はV3.0.094の統合試験、V3.0.095の試験は同期・障害経路等の限定試験であり、同一範囲の再実行ではない。
 
@@ -126,15 +129,25 @@
 - **制限：** Linux CI上のtmpfsで制御したChromium quotaであり、物理端末や通常利用環境の既定quotaを測定したものではない。Firefox／WebKit／Safari実機、iOS／Android実端末、初回移行UI、手動OSファイルダイアログ、実ユーザーデータは対象外。
 - 詳細：[V3.0.095 ネイティブ容量超過・回復レポート](./reports/V3.0.095_native_quota_recovery_2026-12-11.md)。
 
+### 3.10 V3.0.095 DB接続再試行・初回メタデータ移行修正（DB 9 / 9、移行UI 20 / 20）
+
+- GitHub Actions：[Run 50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566)、[Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566/artifacts/17093211673)。
+- DB接続試験：同期 `SecurityError` 後の再接続、共通DB version upgrade blockedの12秒エラー、blocker解放後の再接続と必須Storeを確認。9/9成功。
+- 初回移行UI試験：合成の旧DBにプロジェクト1件・素材1件・フォルダー1件・関連1件を作成。復旧候補を「後で確認」で閉じても保持、読み取り検査前後の旧DB不変、移行プレビュー成功を確認。
+- 完全バックアップ `.tvebackup`（20,703 bytes）を作成し、ZIP／CRC／DBレコード／バイナリ参照を検証。警告0件。Playwrightのダウンロード先に保存されたことを確認。
+- バックアップ保存確認と移行内容確認の両方を明示しない限り登録ボタンが無効。両方の確認後に限り、共通Repositoryへmetadataを登録。
+- 合成データの登録結果：items 2（project 1・asset 1）、folders 1、labels 1、links 1。migration auditを確認。
+- 移行前後の旧DBスナップショット比較で、旧プロジェクト本文・素材Blob・autosave・recoveryDraft・旧メタデータが不変。未処理page error 0件。一時プロファイル・Webroot・合成バックアップを削除。
+- 詳細：[V3.0.095修正・受け入れレポート](./reports/V3.0.095_recovery_fixes_acceptance_2026-12-17.md)。
+- **制限：** GitHub Actions上の隔離Chromiumと合成データによるUI試験。Safari実機、Firefox／WebKitでの移行UI、iOS／Android実端末、実ユーザーデータ移行は対象外。
+
 ## 4. 未完了・未検証の試験
 
 | 優先度 | 試験 | 未確認の内容 |
 |---|---|---|
-| 高 | 初回メタデータ移行UI | 移行プレビュー、バックアップ確認、明示操作、登録後の整合性 |
 | 高 | 実ユーザーデータ | 読み取り専用棚卸し、完全バックアップ、指紋・件数照合。移行そのものは未実施 |
 | 中 | macOS／iOS Safari実機 | Playwright WebKitの限定スモークは12/12成功。Safari実機でのIndexedDB・ファイル操作は未検証 |
 | 中 | iOS／Android実端末 | OSキーボード、セーフエリア、画面回転、実機での編集・素材管理操作 |
-| 中 | DB接続拒否・恒久障害 | 利用者向け診断、再試行、復旧案内 |
 | 中 | 異なるブラウザー・端末間の競合 | 同一Chromium内2タブ以外の同期挙動 |
 
 ## 5. 実行順
@@ -142,7 +155,7 @@
 1. macOS／iOS Safari実機でIndexedDB・Web Locks・素材の追加／再読込を確認する。Playwright WebKitの結果をSafari実機の合格扱いにしない。
 2. iOS／Android実端末でOSキーボード、セーフエリア、画面回転、主要操作を確認する。
 3. DB接続拒否・恒久障害の通知、再試行・復旧経路を隔離環境で検証する。
-4. 初回移行UIを合成データの隔離環境で通し、最後に実データの読み取り専用棚卸しと完全バックアップの検証へ進む。
+4. 実ユーザーデータは読み取り専用棚卸し・完全バックアップ・対象確認を別途行い、利用者の明示操作があるまで移行しない。
 
 ## 6. 安全範囲
 

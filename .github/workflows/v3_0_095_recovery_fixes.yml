@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/scripts/apply_v3_0_095_recovery_fixes.py"
+      - ".github/scripts/run_v3_0_095_initial_metadata_migration_ui.py"
       - ".github/workflows/v3_0_095_recovery_fixes.yml"
   workflow_dispatch:
 

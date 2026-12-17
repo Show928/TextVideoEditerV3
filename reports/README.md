@@ -18,7 +18,7 @@
 | V3.0.095 | [レスポンシブ／タッチ操作受け入れ](./V3.0.095_mobile_layout_2026-12-11.md) | 390／360／320px、Chromium・Firefox・WebKit各28 / 28成功、計84 / 84 |
 | V3.0.095 | [拡張メディア・大容量素材インポート](./V3.0.095_extended_media_import_2026-12-11.md) | JPEG・WebP・GIF・MP3・WAV・MP4・32 MiB WAV、Chromium・Firefox・WebKit各39 / 39成功、計117 / 117 |
 | V3.0.095 | [ネイティブ容量超過・回復受け入れ](./V3.0.095_native_quota_recovery_2026-12-11.md) | tmpfs隔離Chromiumでnative QuotaExceededError → 失敗時保全 → 容量解放 → 約99 MiB WAV再取込、21 / 21成功 |
-| V3.0.095 | [DB接続再試行・初回メタデータ移行UI](./V3.0.095_db_open_recovery_and_initial_metadata_migration_2026-12-13.md) | 非同期DB接続エラー・blocked upgrade 9 / 9成功。初回移行UIは8 / 9成功だが、移行プレビューで openDB スコープエラーを検出し未完了 |
+| V3.0.095（旧試験） | [DB接続再試行・初回メタデータ移行UI](./V3.0.095_db_open_recovery_and_initial_metadata_migration_2026-12-13.md) | 2026-12-13時点の履歴。初回移行UI 8 / 9で未完了。**後続修正後の確定結果は下段の2026-12-17レポートを参照** |
 | V3.0.095修正 | [DB再接続・初回メタデータ移行修正](./V3.0.095_recovery_fixes_acceptance_2026-12-17.md) | 同期SecurityError後の再接続を含むDB試験9 / 9、完全バックアップから明示確認・メタデータ登録までの移行UI 20 / 20成功 |
 
 ## V3.0.094試験監査

@@ -6,20 +6,20 @@
 - 作成日：2026-12-07
 - 対象アプリ：TextVideoEditer
 - 計画の参照元：TextMusicEditer V0.0.084 / TextVideoEditer V3.0.077
-- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、DB blocked・容量エラーは9/9、正常系素材インポートは15/15。拡張メディア・大容量素材インポートはChromium・Firefox・WebKit各39/39、計117/117。追加のブラウザー互換性スモークはChromium・Firefox・WebKitが各12/12成功、合計36/36。Playwright WebKitはSafari実機とは区別する。すべて新規一時プロファイルを用いた限定試験。tmpfs隔離Chromiumでのネイティブquota枯渇・回復は21/21成功。初回移行UI、macOS／iOS Safari実機、iOS／Android実端末（OSキーボード・セーフエリア・画面回転）、DB接続拒否・恒久障害の回復、実ユーザーデータ移行は未完了。Playwrightのレスポンシブ／タッチ試験は390／360／320pxで3エンジン各28/28成功。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データは従来保存先を維持。
+- 現在の状態：V3.0.095。編集画面から共通items／uses linksへの同期、同一snapshotの上限付き自動再試行、複数タブ競合時の整合性、DB blocked・QuotaExceededError失敗経路を実装・隔離環境で検証済み。統合試験V3.0.094は18/18、V3.0.095同期再試行は8/8、複数タブは6/6、従来DB blocked・容量注入は9/9、正常系素材インポートは15/15。拡張メディア・大容量素材インポートはChromium・Firefox・WebKit各39/39、計117/117。ブラウザー互換性スモークは各12/12、計36/36、レスポンシブ／タッチ試験は各28/28、計84/84。tmpfs隔離Chromiumでのネイティブquota枯渇・回復は21/21。2026-12-17に共通Repositoryの同期SecurityError後の再接続を修正し、DB再接続試験9/9、初回メタデータ移行UI・バックアップ・明示確認・metadata登録の隔離試験20/20を完了。Playwright WebKitはSafari実機とは区別する。実ユーザーデータ移行、Safari実機、iOS／Android実端末は未実施。プロジェクト本文・素材Blob・サムネイル・自動保存・復旧データの実データ保存先は従来のまま。
 - 更新ルール：実装の進行・仕様変更・検証結果を、このMDへ継続して追記する。各バージョンのHTML更新時にも本計画を更新する。
 
 
-## 現行状況サマリー（2026-12-11）
+## 現行状況サマリー（2026-12-17）
 
-- 現行アプリ：V3.0.095。公開先は https://show928.github.io/TextVideoEditerV3/。
-- 正常系素材インポート試験対象コミット：`918bb692ce5033e6bf2370220bbfca07ea62ced3`。ネイティブ容量超過・回復試験対象コミット：`57a234d3d938b768b2956006c876f6013476002e`。ブランチはmainのみ。
-- `index.html` とV3.0.095版HTMLのSHAは `2dc79967a22d67799191c057279666e189e0400d` で一致。
-- 最新Deploy Run [48797847615](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797847615) はHTML・インラインJavaScript検証とDeployまで成功。GitHub Pages Build／Deploy [48797846796](https://github.com/Show928/TextVideoEditerV3/actions/runs/48797846796) も成功。
-- 試験結果：V3.0.094統合18/18、V3.0.095同期再試行8/8、複数タブ6/6、DB blocked・容量エラー9/9、正常系素材インポート15/15、ネイティブ容量超過・回復21/21（隔離Chromium・tmpfs）。V3.0.090復元専用試験は7/7。
-- すべて隔離Chromium／専用DBを使った試験で、実ユーザーデータの移行は行っていない。
-- 追加スモーク：Chromium・Firefox・WebKit各12/12成功、計36/36。実Safariの検証とは区別する。
-- 次の優先作業は、macOS／iOS Safari実機、iOS／Android実端末のOSキーボード・セーフエリア・画面回転、DB接続拒否・恒久障害の回復、初回移行UIの隔離試験。
+- 現行アプリ：V3.0.095。公開先は https://show928.github.io/TextVideoEditerV3/。ブランチはmainのみ。
+- 最新アプリ修正コミット：`017a0699553c65d96d6a53536075eb91a66117e7`。修正内容は共通Repositoryの同期SecurityError後のPromise再接続、旧DB読み取り専用Bridge、バックアップ作成・検証・ダウンロードBridge。
+- `index.html` とV3.0.095版HTMLのGit Blob SHAは `7fd5e7714f450550ca1fe88d52ff1583eeb5dcc0` で一致。
+- 修正受け入れWorkflow [50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566)：DB再接続9/9、初回移行UI20/20、失敗0件。Pages Build／Deploy [50005677987](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005677987) 成功。
+- 初回移行UI試験は合成データだけで実施。読み取り検査、移行プレビュー、完全バックアップの生成・ZIP／CRC検証・ダウンロード保存、二段階の明示確認、共通Repositoryへのmetadata登録まで確認。旧DBのプロジェクト本文・素材Blob・autosave・recoveryDraftは前後比較で不変。
+- 既存の隔離試験：V3.0.094統合18/18、同期再試行8/8、複数タブ6/6、従来DB障害9/9、正常系素材インポート15/15、native quota回復21/21、ブラウザー互換性36/36、モバイルレイアウト84/84、拡張メディア117/117、今回のDB再接続9/9・移行UI20/20。V3.0.090復元専用試験は7/7。
+- **実ユーザーデータの移行は未実施。** Safari実機、iOS／Android実端末（OSキーボード・セーフエリア・画面回転）も未検証。Playwright WebKit／タッチエミュレーションを実機試験として扱わない。
+- 次の優先作業は、Safari実機・モバイル実端末の互換性確認と、本番プロファイルに対する読み取り専用棚卸し・バックアップ準備（登録は利用者の明示操作があるまで保留）。
 - 最新の課題・試験範囲・データ保護条件は [開発状況](./status.md) と [TESTING.md](../../TESTING.md) を参照する。
 
 本ファイルの後続セクションは設計判断とリリースごとの履歴を残す。過去時点の「次の作業」「未検証」記載は当時のスナップショットであり、現行の優先順位は上記の現況文書を正とする。

@@ -152,6 +152,15 @@ window.TextVideoEditerLegacyReadOnly = Object.freeze({
  getProjectDocument: id => getProjectDocument(String(id))
 });
 """
+
+BACKUP_BRIDGE = r"""
+window.TextVideoEditerBackupBridge = Object.freeze({
+ create: options => exportFullApplicationBackup(options),
+ validate: archive => validateFullBackupPackage(archive),
+ download: (blob, filename) => downloadBlob(blob, filename)
+});
+"""
+
 def require_once(source: str, old: str, new: str, label: str) -> str:
     count = source.count(old)
     if count != 1:
@@ -177,7 +186,26 @@ def main() -> None:
     closure = source.rfind("\n})();", open_start, script_end)
     if script_end < 0 or closure < 0:
         raise RuntimeError("could not locate application IIFE closure")
-    source = source[:closure] + "\n" + LEGACY_BRIDGE + source[closure:]
+    source = source[:closure] + "\n" + LEGACY_BRIDGE + "\n" + BACKUP_BRIDGE + source[closure:]
+
+    source = require_once(
+        source,
+        "const pkg=await exportFullApplicationBackup({returnPackage:true,quiet:true});",
+        "const pkg=await window.TextVideoEditerBackupBridge.create({returnPackage:true,quiet:true});",
+        "backup package bridge"
+    )
+    source = require_once(
+        source,
+        "const verified=await validateFullBackupPackage(pkg.archive);",
+        "const verified=await window.TextVideoEditerBackupBridge.validate(pkg.archive);",
+        "backup validation bridge"
+    )
+    source = require_once(
+        source,
+        "downloadBlob(pkg.archive,pkg.filename);",
+        "window.TextVideoEditerBackupBridge.download(pkg.archive,pkg.filename);",
+        "backup download bridge"
+    )
 
     migration_start = source.find("const TextVideoRepositoryMetadataMigration")
     migration_end = source.find("\nwindow.TextVideoEditerRepositoryMigration=", migration_start)
@@ -263,6 +291,10 @@ def main() -> None:
         raise RuntimeError("migration module still contains private-scope legacy DB calls")
     if "window.TextVideoEditerLegacyReadOnly" not in source:
         raise RuntimeError("read-only bridge was not inserted")
+    if "window.TextVideoEditerBackupBridge" not in source:
+        raise RuntimeError("backup bridge was not inserted")
+    if "exportFullApplicationBackup({returnPackage:true,quiet:true})" in source:
+        raise RuntimeError("migration UI still calls backup helper across script scope")
     if "databasePromise = openingPromise;" not in source:
         raise RuntimeError("cached promise assignment is missing")
 

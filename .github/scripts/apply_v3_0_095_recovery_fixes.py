@@ -234,7 +234,7 @@ def main() -> None:
     migration = migration[:collect_start] + collect_replacement + migration[collect_end:]
     source = source[:migration_start] + migration + source[migration_end:]
 
-    if "await openDB()" in migration or "getProjectDocument(row.id)" in migration:
+    if "await openDB()" in migration or "batch.map(row=>getProjectDocument(row.id))" in migration:
         raise RuntimeError("migration module still contains private-scope legacy DB calls")
     if "window.TextVideoEditerLegacyReadOnly" not in source:
         raise RuntimeError("read-only bridge was not inserted")

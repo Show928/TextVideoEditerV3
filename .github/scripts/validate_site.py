@@ -61,8 +61,18 @@ latest_version, version_text, latest_path, latest_source = max(apps, key=lambda 
 if "<title>TextVideoEditer Ver." + version_text + "</title>" not in latest_source:
     raise SystemExit("Latest app title does not match its version.")
 if latest_version >= (3, 0, 91):
-    if "tveRepositoryBackupBtn" not in latest_source or "validateFullBackupPackage(pkg.archive)" not in latest_source:
-        raise SystemExit("Latest app is missing the migration backup gate.")
+    backup_gate_required = [
+        "tveRepositoryBackupBtn",
+        "tveRepositoryBackupAck",
+        "tveRepositoryMigrationAck",
+        "TextVideoEditerBackupBridge",
+        "window.TextVideoEditerBackupBridge.create({returnPackage:true,quiet:true})",
+        "window.TextVideoEditerBackupBridge.validate(pkg.archive)",
+        "window.TextVideoEditerBackupBridge.download(pkg.archive,pkg.filename)",
+    ]
+    missing = [item for item in backup_gate_required if item not in latest_source]
+    if missing:
+        raise SystemExit("Latest app is missing the migration backup gate: " + ", ".join(missing))
 if latest_version >= (3, 0, 92):
     required = ["hubProjectSelectionModeBtn","hubLibrarySelectionModeBtn","data-open-library-folder","syncProjectHubSelectionMode","syncHubLibrarySelectionMode"]
     missing = [item for item in required if item not in latest_source]

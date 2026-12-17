@@ -8,6 +8,7 @@
 - DB接続再試験：同期SecurityError後の再接続、別タブupgrade blocked、blocker解放後の再接続を **9 / 9成功**。
 - 初回メタデータ移行UI：合成データの隔離Chromiumで **20 / 20成功**。読み取り検査、移行プレビュー、.tvebackup生成・ZIP／CRC検証・保存、バックアップ保存確認、移行内容の明示確認、メタデータ登録、旧DBスナップショット不変性を確認。
 - GitHub Actions：[Run 50005566566](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566)、[検証Artifact](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005566566/artifacts/17093211673)。
+- 詳細：[V3.0.095修正・受け入れレポート](./reports/V3.0.095_recovery_fixes_acceptance_2026-12-17.md)。
 - 修正コミット：[017a0699](https://github.com/Show928/TextVideoEditerV3/commit/017a0699553c65d96d6a53536075eb91a66117e7)。`index.html` とV3.0.095版HTMLのBlob SHAは `7fd5e7714f450550ca1fe88d52ff1583eeb5dcc0` で一致。Pages Build／Deploy [50005677987](https://github.com/Show928/TextVideoEditerV3/actions/runs/50005677987) 成功。
 - この移行UI試験は合成データの一時プロファイル内のみ。実ユーザーデータの移行は未実施。
 

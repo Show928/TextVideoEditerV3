@@ -171,9 +171,20 @@ def main():
             migrate_btn=page.locator("#tveRepositoryMigrateBtn")
             check("migration gate remains closed before verified backup",backup_btn.is_enabled() and backup_ack.is_disabled() and migrate_ack.is_disabled() and migrate_btn.is_disabled(),{"backup":backup_btn.is_enabled(),"backupAckDisabled":backup_ack.is_disabled(),"migrationAckDisabled":migrate_ack.is_disabled(),"migrateDisabled":migrate_btn.is_disabled()})
 
-            with page.expect_download(timeout=180000) as download_info:
-                backup_btn.click()
-            download=download_info.value
+            observed_downloads=[]
+            page.on("download",lambda item:observed_downloads.append(item))
+            backup_btn.click()
+            try:
+                page.wait_for_function(
+                    "() => ['success','error'].includes(document.querySelector('#tveRepositoryBackupStatus')?.dataset.state)",
+                    timeout=90000
+                )
+            except Exception:
+                pass
+            backup_status=page.locator("#tveRepositoryBackupStatus").inner_text()
+            if not observed_downloads:
+                raise RuntimeError("backup did not emit a browser download event; backup status="+backup_status)
+            download=observed_downloads[0]
             backup_path=downloads/"synthetic-migration-backup.tvebackup"
             download.save_as(str(backup_path))
             page.wait_for_function("document.querySelector('#tveRepositoryBackupAck') && !document.querySelector('#tveRepositoryBackupAck').disabled",timeout=30000)
